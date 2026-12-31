@@ -227,7 +227,7 @@ class Date {
     }
 
     Date end_of_year() const { return on(year(), 12, 31); }
-    Date end_of_month() const { return on(year(), month() + 1, 1).add_days(-1); }
+    Date end_of_month() const { return day(days_in_month()); }
     Date end_of_day() const { return *this; }
 
     Date end_of_week() const {
