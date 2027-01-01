@@ -78,4 +78,25 @@ TEST(Testing, Exception) {
     EXPECT_THAT(now(), Not(test_now));
 }
 
+TEST(Testing, IsPastAndIsFuture) {
+    const DateTime dt(2020, 4, 3, 21, 54, 13, "Asia/Tokyo");
+
+    test(dt, [&] {
+        EXPECT_FALSE(dt.is_past());
+        EXPECT_FALSE(dt.is_future());
+
+        EXPECT_TRUE(dt.subtract_seconds(1).is_past());
+        EXPECT_FALSE(dt.subtract_seconds(1).is_future());
+
+        EXPECT_FALSE(dt.add_seconds(1).is_past());
+        EXPECT_TRUE(dt.add_seconds(1).is_future());
+
+        // 21:00 in Tokyo
+        EXPECT_TRUE(DateTime(2020, 4, 3, 12).is_past());
+    });
+
+    EXPECT_TRUE(now().subtract_days(1).is_past());
+    EXPECT_TRUE(now().add_days(1).is_future());
+}
+
 }  // namespace pendulum

@@ -123,11 +123,25 @@ dt.second();        // 13
 dt.day_of_week();   // 5 [0: Sunday, 1: Monday, ..., 6: Saturday]
 dt.day_of_year();   // 94
 dt.week_of_month(); // 1
+dt.quarter();       // 2
 dt.timestamp();     // 1585918453
 dt.timezone_name(); // "Asia/Tokyo"
 dt.offset();        // 32400
 dt.offset_hours();  // 9.0
 ```
+
+### Comparisons
+
+```cpp
+const auto& dt = pendulum::datetime(2020, 4, 3, 21, 54, 13, "Asia/Tokyo");
+
+dt.is_past();       // true if it is before now
+dt.is_future();     // true if it is after now
+
+dt.is_same_day(pendulum::datetime(2020, 4, 3, "Asia/Tokyo"));   // true
+```
+
+`is_same_day()` compares the local dates, each in its own time zone.
 
 ### Nonexistent dates
 

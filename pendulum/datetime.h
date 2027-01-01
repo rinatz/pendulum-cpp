@@ -97,11 +97,19 @@ class DateTime {
     Weekday day_of_week() const { return date().day_of_week(); }
     int day_of_year() const { return date().day_of_year(); }
     int week_of_month() const { return date().week_of_month(); }
+    int quarter() const { return date().quarter(); }
 
     bool is_leap_year() const { return date().is_leap_year(); }
     bool is_dst() const { return tz_.lookup(tp_).is_dst; }
     bool is_local() const { return tz_ == cctz::local_time_zone(); }
     bool is_utc() const { return tz_ == cctz::utc_time_zone(); }
+
+    // Defined in helpers.h because they depend on now()
+    bool is_past() const;
+    bool is_future() const;
+
+    // Compares the local dates, each in its own time zone
+    bool is_same_day(const DateTime& dt) const { return date() == dt.date(); }
 
     std::string timezone_name() const {
         const auto& name = tz_.name();
