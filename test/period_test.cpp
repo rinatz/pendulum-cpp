@@ -349,4 +349,37 @@ TEST(Period, InDaysBetweenTimezones) {
     EXPECT_THAT(p.in_days(), 1);
 }
 
+TEST(Period, InMonths) {
+    const auto in_months = [](const DateTime& start, const DateTime& stop) {
+        return Period(start, stop).in_months();
+    };
+
+    EXPECT_THAT(in_months(DateTime(2020, 1, 15), DateTime(2020, 1, 15)), 0);
+    EXPECT_THAT(in_months(DateTime(2020, 1, 15), DateTime(2020, 2, 14, 23, 59, 59)), 0);
+    EXPECT_THAT(in_months(DateTime(2020, 1, 15), DateTime(2020, 2, 15)), 1);
+    EXPECT_THAT(in_months(DateTime(2020, 11, 15), DateTime(2021, 2, 20)), 3);
+
+    // The end of a shorter month
+    EXPECT_THAT(in_months(DateTime(2020, 1, 31), DateTime(2020, 2, 28)), 0);
+    EXPECT_THAT(in_months(DateTime(2020, 1, 31), DateTime(2020, 2, 29)), 1);
+    EXPECT_THAT(in_months(DateTime(2020, 1, 31), DateTime(2020, 4, 30)), 3);
+
+    EXPECT_THAT(in_months(DateTime(2020, 2, 15), DateTime(2020, 1, 16)), 0);
+    EXPECT_THAT(in_months(DateTime(2020, 2, 15), DateTime(2020, 1, 15)), -1);
+    EXPECT_THAT(Period(DateTime(2020, 2, 15), DateTime(2020, 1, 15), true).in_months(), 1);
+}
+
+TEST(Period, InMonthsBetweenTimezones) {
+    // The stop is 2020-02-01T00:00:00+09:00
+    EXPECT_THAT(Period(DateTime(2020, 1, 1, "Asia/Tokyo"), DateTime(2020, 1, 31, 15)).in_months(),
+                1);
+}
+
+TEST(Period, InYears) {
+    EXPECT_THAT(Period(DateTime(2020, 4, 3), DateTime(2022, 4, 2)).in_years(), 1);
+    EXPECT_THAT(Period(DateTime(2020, 4, 3), DateTime(2022, 4, 3)).in_years(), 2);
+    EXPECT_THAT(Period(DateTime(2020, 2, 29), DateTime(2021, 2, 28)).in_years(), 1);
+    EXPECT_THAT(Period(DateTime(2022, 4, 3), DateTime(2020, 4, 3)).in_years(), -2);
+}
+
 }  // namespace pendulum
