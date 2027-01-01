@@ -257,13 +257,21 @@ TEST(DateTime, Timezone) {
 TEST(DateTime, LocalTimezone) {
     DateTime dt(2020, 4, 3, 15, 0, 0, "local");
 
+#if defined(_WIN32) || defined(__APPLE__)
+    // The name that the OS gives, such as "Asia/Tokyo"
+    EXPECT_EQ(cctz::local_time_zone().name(), dt.timezone_name());
+#else
     EXPECT_EQ("local", dt.timezone_name());
+#endif
 }
 
 TEST(DateTime, Localtime) {
     time_t timestamp = std::time(nullptr);
     const auto* want = std::localtime(&timestamp);
     const auto& dt = from_localtime(*want);
+
+    // Fails if "local" is not the time zone of the OS
+    EXPECT_THAT(dt.timestamp(), timestamp);
 
     std::tm got{};
 

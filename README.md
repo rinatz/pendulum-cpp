@@ -12,7 +12,14 @@
 
 ## Requirements
 
-- [cctz]
+- [cctz] (2.4 or later on Windows, to get the local time zone)
+
+Windows has no time zone database that cctz can read. Set the environment variable `TZDIR` to a
+directory of compiled time zone files, such as the `zoneinfo` directory in the Python package
+`tzdata`.
+
+`timezone_name()` of a local time is `local` on Linux, and the name that the OS gives, such as
+`Asia/Tokyo`, on macOS and Windows.
 
 ## Usage
 
