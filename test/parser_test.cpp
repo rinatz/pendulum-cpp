@@ -134,6 +134,34 @@ TEST(Parser, InvalidDateTime) {
     EXPECT_THROW(parse("2023-01-01T00:00:61"), PendulumException);
 }
 
+TEST(Parser, Overflow) {
+    const auto allow = Overflow::kAllow;
+    const DateTime want(2027, 1, 2, 1, 30, 0, "Asia/Tokyo");
+
+    EXPECT_THROW(parse("2027-01-01 25:30:00", "Asia/Tokyo"), PendulumException);
+    EXPECT_THROW(parse("2027-01-01 24:00:00"), PendulumException);
+
+    EXPECT_THAT(parse("2027-01-01 25:30:00", "Asia/Tokyo", allow), want);
+    EXPECT_THAT(parse("2027-01-01T25:30:00+09:00", allow), want);
+    EXPECT_THAT(parse("2027-01-01 25:30:00", allow), DateTime(2027, 1, 2, 1, 30, 0));
+    EXPECT_THAT(parse("2027-01-01 01:30:00", allow), DateTime(2027, 1, 1, 1, 30, 0));
+
+    EXPECT_THAT(from_format("2027-01-01 25:30", "%Y-%m-%d %H:%M", "Asia/Tokyo", allow), want);
+    EXPECT_THAT(from_format("2027-01-01 25:30", "%Y-%m-%d %R", "Asia/Tokyo", allow), want);
+    EXPECT_THAT(from_format("2027-01-01 48:00:00", "%F %T", allow), DateTime(2027, 1, 3));
+
+    EXPECT_THROW(parse("2027-01-01 25:60:00", allow), PendulumException);
+    EXPECT_THROW(parse("2027-02-29 25:30:00", allow), PendulumException);
+
+    // Other fields past their range are not hours
+    EXPECT_THROW(parse("2027-01-32 10:00:00", allow), PendulumException);
+    EXPECT_THROW(parse("2027-01-01T10:00:00-25:00", allow), PendulumException);
+
+    // The hour does not exist on the day before
+    EXPECT_THAT(parse("2017-03-26 26:30:00", "Europe/Paris", allow).to_iso8601_string(),
+                "2017-03-27T02:30:00+02:00");
+}
+
 TEST(Parser, InvalidDateTimeWithFormat) {
     EXPECT_THROW(from_format("2023-02-30", "%Y-%m-%d"), PendulumException);
     EXPECT_THROW(from_format("2023-13-01", "%Y-%m-%d"), PendulumException);

@@ -73,10 +73,47 @@ inline DateTime from_ymd(const std::string& input, const std::string& tz = "UTC"
     return dt;
 }
 
+// cctz rejects hours past 23, so replace them with an hour that it accepts and add them afterward.
+// The two digits to replace are the hour if replacing them with 00 and 01 gives times an hour
+// apart.
+inline optional<DateTime> parse_overflowed_hour(const std::string& input, const std::string& fmt,
+                                                const cctz::time_zone& tz) {
+    const auto& utc = cctz::utc_time_zone();
+    const auto& utc_plus_1 = cctz::fixed_time_zone(std::chrono::hours(1));
+    const bool has_offset_format = fmt.find('z') != std::string::npos;
+
+    for (size_t i = 0; i + 2 <= input.size(); ++i) {
+        const auto hour = input.substr(i, 2);
+        // Changing the hour of a negative offset also gives times an hour apart
+        const bool is_offset = has_offset_format && i > 0 && input[i - 1] == '-';
+
+        if (!is_digit(hour) || hour < "24" || is_offset) {
+            continue;
+        }
+
+        const auto at_0 = input.substr(0, i) + "00" + input.substr(i + 2);
+        const auto at_1 = input.substr(0, i) + "01" + input.substr(i + 2);
+        cctz::time_point<std::chrono::seconds> tp, tp_1, shifted;
+
+        if (!cctz::parse(fmt, at_0, utc, &tp) || !cctz::parse(fmt, at_1, utc, &tp_1) ||
+            tp_1 - tp != std::chrono::hours(1)) {
+            continue;
+        }
+
+        // The time zone passed to cctz matters only if the input has no offset
+        const bool has_offset = cctz::parse(fmt, at_0, utc_plus_1, &shifted) && shifted == tp;
+
+        tp += std::chrono::hours(std::stoi(hour));
+        return has_offset ? DateTime(tp, tz) : DateTime(cctz::convert(tp, utc), tz);
+    }
+
+    return nullopt;
+}
+
 }  // namespace internal
 
 inline DateTime from_format(const std::string& input, const std::string& fmt,
-                            const std::string& tz = "UTC") {
+                            const std::string& tz = "UTC", Overflow overflow = Overflow::kReject) {
     const auto& tz_ = internal::timezone(tz);
     cctz::time_point<std::chrono::seconds> tp;
 
@@ -87,6 +124,14 @@ inline DateTime from_format(const std::string& input, const std::string& fmt,
 
     const auto ok = cctz::parse(fmt, input, tz_, &tp);
 
+    if (!ok && overflow == Overflow::kAllow) {
+        const auto& dt = internal::parse_overflowed_hour(input, fmt, tz_);
+
+        if (dt) {
+            return *dt;
+        }
+    }
+
     if (!ok) {
         throw UnsupportedFormat("input: " + input + " - format: " + fmt);
     }
@@ -94,7 +139,12 @@ inline DateTime from_format(const std::string& input, const std::string& fmt,
     return DateTime(tp, tz_);
 }
 
-inline DateTime parse(const std::string& input, const std::string& tz = "UTC") {
+inline DateTime from_format(const std::string& input, const std::string& fmt, Overflow overflow) {
+    return from_format(input, fmt, "UTC", overflow);
+}
+
+inline DateTime parse(const std::string& input, const std::string& tz = "UTC",
+                      Overflow overflow = Overflow::kReject) {
     static const std::string formats[] = {
             // ISO 8601 extended format
             "%E4Y-%m-%dT%H:%M:%S%Ez",
@@ -115,13 +165,17 @@ inline DateTime parse(const std::string& input, const std::string& tz = "UTC") {
 
     for (const auto& fmt : formats) {
         try {
-            return from_format(input, fmt, tz);
+            return from_format(input, fmt, tz, overflow);
         } catch (const UnsupportedFormat&) {
             continue;
         }
     }
 
     throw UnsupportedFormat("input: " + input);
+}
+
+inline DateTime parse(const std::string& input, Overflow overflow) {
+    return parse(input, "UTC", overflow);
 }
 
 }  // namespace pendulum
