@@ -57,13 +57,11 @@ const auto& yesterday = pendulum::yesterday();  // 2020-04-04T00:00:00+09:00
 const auto& tomorrow = pendulum::tomorrow();    // 2020-04-06T00:00:00+09:00
 ```
 
-The time zone `"local"` is the time zone of the OS.
+The time zone `"local"` is the time zone of the OS. The string that `timezone_name()` returns for it
+depends on the OS.
 
 ```cpp
 const auto& dt = pendulum::datetime(2020, 4, 3, "local");
-
-// local
-dt.timezone_name();
 ```
 
 ### Parsing

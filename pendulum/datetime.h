@@ -62,8 +62,8 @@ class DateTime {
     // When a clock change skips or repeats the local time, the offset before the change applies:
     // a skipped time moves forward by the length of the gap, and a repeated time is the earlier
     // one.
-    DateTime(const cctz::civil_second& cs, const internal::TimeZone& tz)
-            : DateTime(tz.instance().lookup(cs).pre, tz) {}
+    DateTime(const cctz::civil_second& cs, const cctz::time_zone& tz)
+            : DateTime(tz.lookup(cs).pre, tz) {}
 
     // Fractions of a second are rounded down
     template <typename Duration>
@@ -71,8 +71,8 @@ class DateTime {
                       const std::string& tz = "UTC")
             : DateTime(internal::floor_seconds(tp), internal::timezone(tz)) {}
 
-    DateTime(const cctz::time_point<cctz::seconds>& tp, const internal::TimeZone& tz)
-            : tp_(tp), cs_(cctz::convert(tp, tz.instance())), tz_(tz) {}
+    DateTime(const cctz::time_point<cctz::seconds>& tp, const cctz::time_zone& tz)
+            : tp_(tp), cs_(cctz::convert(tp, tz)), tz_(tz) {}
 
     DateTime(const DateTime&) = default;
     DateTime(DateTime&&) = default;
@@ -100,9 +100,9 @@ class DateTime {
     int quarter() const { return date().quarter(); }
 
     bool is_leap_year() const { return date().is_leap_year(); }
-    bool is_dst() const { return tz_.instance().lookup(tp_).is_dst; }
-    bool is_local() const { return tz_.is_local(); }
-    bool is_utc() const { return tz_.instance() == cctz::utc_time_zone(); }
+    bool is_dst() const { return tz_.lookup(tp_).is_dst; }
+    bool is_local() const { return tz_ == cctz::local_time_zone(); }
+    bool is_utc() const { return tz_ == cctz::utc_time_zone(); }
 
     // Defined in helpers.h because they depend on now()
     bool is_past() const;
@@ -111,9 +111,17 @@ class DateTime {
     // Compares the local dates, each in its own time zone
     bool is_same_day(const DateTime& dt) const { return date() == dt.date(); }
 
-    std::string timezone_name() const { return tz_.name(); }
+    std::string timezone_name() const {
+        const auto& name = tz_.name();
 
-    int offset() const { return tz_.instance().lookup(tp_).offset; }
+        if (name == "/etc/localtime") {
+            return "local";
+        }
+
+        return name;
+    }
+
+    int offset() const { return tz_.lookup(tp_).offset; }
 
     double offset_hours() const {
         using namespace internal;
@@ -211,9 +219,7 @@ class DateTime {
     std::string to_datetime_string() const { return format("%Y-%m-%d %H:%M:%S"); }
     std::string to_iso8601_string() const { return format("%Y-%m-%dT%H:%M:%S%Ez"); }
 
-    std::string format(const std::string& fmt) const {
-        return cctz::format(fmt, tp_, tz_.instance());
-    }
+    std::string format(const std::string& fmt) const { return cctz::format(fmt, tp_, tz_); }
 
     //
     // Additions and Subtractions
@@ -357,7 +363,7 @@ class DateTime {
     // Exposes the types of cctz. It may change incompatibly if the underlying library changes.
     //
 
-    const cctz::time_zone& timezone() const { return tz_.instance(); }
+    const cctz::time_zone& timezone() const { return tz_; }
     const cctz::civil_second& instance() const { return cs_; }
 
     void instance(const cctz::civil_second& cs, const cctz::time_zone& tz) {
@@ -423,7 +429,7 @@ class DateTime {
 
     cctz::time_point<cctz::seconds> tp_;
     cctz::civil_second cs_;
-    internal::TimeZone tz_;
+    cctz::time_zone tz_;
 };
 
 inline std::ostream& operator<<(std::ostream& out, const DateTime& dt) {
