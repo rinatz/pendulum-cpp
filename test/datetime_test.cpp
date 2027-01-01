@@ -239,6 +239,14 @@ TEST(DateTime, DISABLED_DstAfter2037) {
     EXPECT_THAT(DateTime(2040, 1, 1, "America/New_York").offset(), -18000);
 }
 
+TEST(DateTime, TimestampOfDistantYears) {
+    EXPECT_THAT(DateTime(2300, 1, 1).timestamp(), 10413792000);
+    EXPECT_THAT(DateTime(1600, 1, 1).timestamp(), -11676096000);
+
+    EXPECT_THAT(from_timestamp(10413792000), DateTime(2300, 1, 1));
+    EXPECT_THAT(from_timestamp(-11676096000), DateTime(1600, 1, 1));
+}
+
 TEST(DateTime, OutOfRange) {
     EXPECT_THROW(DateTime(100000, 1, 1), InvalidDateTime);
     EXPECT_THROW(DateTime(2020, 1, 1).add_years(100000), InvalidDateTime);

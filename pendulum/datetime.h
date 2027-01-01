@@ -103,7 +103,7 @@ class DateTime {
         return static_cast<double>(offset()) / kSecondsPerMinute / kMinutesPerHour;
     }
 
-    time_t timestamp() const { return std::chrono::system_clock::to_time_t(tp_); }
+    time_t timestamp() const { return static_cast<time_t>(tp_.time_since_epoch().count()); }
 
     time_t mktime(std::tm* tm) const {
         assert(tm != nullptr);
