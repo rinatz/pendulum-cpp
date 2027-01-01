@@ -23,6 +23,7 @@
 #ifndef PENDULUM_PERIOD_H_
 #define PENDULUM_PERIOD_H_
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <iterator>
@@ -153,6 +154,8 @@ class Period {
     const DateTime& start() const { return start_; }
     const DateTime& stop() const { return stop_; }
     bool absolute() const { return absolute_; }
+
+    std::chrono::seconds duration() const { return stop_.time_point() - start_.time_point(); }
 
     int in_weeks() const { return in_days() / 7; }
     int remaining_days() const { return in_days() % 7; }

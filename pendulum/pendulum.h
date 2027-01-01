@@ -23,6 +23,7 @@
 #ifndef PENDULUM_H_
 #define PENDULUM_H_
 
+#include "pendulum/chrono.h"
 #include "pendulum/constants.h"
 #include "pendulum/date.h"
 #include "pendulum/datetime.h"

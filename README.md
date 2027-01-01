@@ -90,6 +90,42 @@ std::tm gmtime;
 dt.mkgmtime(&gmtime);
 ```
 
+### std::chrono conversion
+
+```cpp
+using namespace std::chrono;
+
+// 2020-04-03T21:54:13+09:00
+const auto& dt = pendulum::from_time_point(system_clock::now(), "Asia/Tokyo");
+
+// Converts to std::chrono::time_point
+system_clock::time_point tp = dt.time_point();
+
+// Durations
+dt + hours(2);      // 2020-04-03T23:54:13+09:00
+dt - minutes(30);   // 2020-04-03T21:24:13+09:00
+
+// Converts a period to std::chrono::seconds
+pendulum::period(dt, dt + hours(2)).duration();     // 7200s
+```
+
+With C++20, the calendar types are also available.
+
+```cpp
+using namespace std::chrono;
+
+const auto& date = pendulum::Date(2020y / 5 / 31);  // 2020-05-31
+date.year_month_day();                              // 2020y / May / 31
+
+pendulum::Date(2020y / 6 / 31);     // throws InvalidDateTime
+
+date + days(1);     // 2020-06-01, same as add_days(1)
+date + months(1);   // 2020-06-30, same as add_months(1)
+```
+
+Unlike `std::chrono::time_point`, adding `days`, `weeks`, `months` and `years` to a `DateTime` keeps
+the local time. Add `hours(24)` to add 24 hours of elapsed time.
+
 ### Attributes
 
 ```cpp

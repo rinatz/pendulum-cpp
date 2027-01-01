@@ -114,6 +114,11 @@ class DateTime {
         return static_cast<double>(offset()) / kSecondsPerMinute / kMinutesPerHour;
     }
 
+    // Converts implicitly to std::chrono::system_clock::time_point
+    std::chrono::time_point<std::chrono::system_clock, std::chrono::seconds> time_point() const {
+        return tp_;
+    }
+
     time_t timestamp() const { return static_cast<time_t>(tp_.time_since_epoch().count()); }
 
     time_t mktime(std::tm* tm) const {
