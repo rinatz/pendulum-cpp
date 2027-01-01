@@ -166,8 +166,10 @@ class DateTime {
         return DateTime(valid_civil_second(y, m, d, hour(), minute(), second()), tz_);
     }
 
-    DateTime at(int hh, int mm, int ss) const {
-        return DateTime(valid_civil_second(year(), month(), day(), hh, mm, ss), tz_);
+    DateTime at(int hh, int mm, int ss, Overflow overflow = Overflow::kReject) const {
+        const int days = (overflow == Overflow::kAllow && hh >= 24) ? hh / 24 : 0;
+        const auto& cs = valid_civil_second(year(), month(), day(), hh - days * 24, mm, ss);
+        return DateTime(cs, tz_).add_days(days);
     }
 
     DateTime timezone(const std::string& name) const {

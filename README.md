@@ -120,6 +120,16 @@ pendulum::datetime(2020, 6, 31);            // throws InvalidDateTime
 pendulum::datetime(2020, 5, 31).month(6);   // throws InvalidDateTime
 ```
 
+Pass `pendulum::Overflow::kAllow` to `at()` to accept hours past the end of the day, such as 25:30 in
+a train timetable. Minutes and seconds must still be valid.
+
+```cpp
+const auto& dt = pendulum::datetime(2020, 4, 3);
+
+dt.at(25, 30, 0);                                   // throws InvalidDateTime
+dt.at(25, 30, 0, pendulum::Overflow::kAllow);       // 2020-04-04T01:30:00+00:00
+```
+
 Adding or subtracting years and months is clamped to the end of the month instead.
 
 ```cpp

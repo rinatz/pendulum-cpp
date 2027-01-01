@@ -27,6 +27,12 @@
 
 namespace pendulum {
 
+// How to handle hours past the end of the day, e.g. 25:00 in a train timetable.
+enum class Overflow {
+    kReject,  // Throw InvalidDateTime
+    kAllow,   // Carry over to the following days
+};
+
 enum Weekday {
     kSunday,
     kMonday,

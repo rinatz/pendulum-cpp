@@ -103,6 +103,23 @@ TEST(DateTime, InvalidDateTimeFluentHelpers) {
     EXPECT_THROW(dt.at(25, 0, 0), InvalidDateTime);
 }
 
+TEST(DateTime, AtWithOverflow) {
+    const DateTime dt(2020, 12, 31, 9, 0, 0, "Asia/Tokyo");
+
+    EXPECT_THROW(dt.at(25, 30, 0), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 30, 0, Overflow::kReject), InvalidDateTime);
+
+    EXPECT_THAT(dt.at(23, 30, 0, Overflow::kAllow), dt.at(23, 30, 0));
+    EXPECT_THAT(dt.at(24, 0, 0, Overflow::kAllow), DateTime(2021, 1, 1, "Asia/Tokyo"));
+    EXPECT_THAT(dt.at(25, 30, 0, Overflow::kAllow), DateTime(2021, 1, 1, 1, 30, 0, "Asia/Tokyo"));
+    EXPECT_THAT(dt.at(49, 0, 0, Overflow::kAllow), DateTime(2021, 1, 2, 1, 0, 0, "Asia/Tokyo"));
+
+    // Only hours may overflow
+    EXPECT_THROW(dt.at(-1, 0, 0, Overflow::kAllow), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 60, 0, Overflow::kAllow), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 0, 60, Overflow::kAllow), InvalidDateTime);
+}
+
 TEST(DateTime, AddMonthsClampsToEndOfMonth) {
     const DateTime dt(2020, 5, 31, 15, 30, 10, "Asia/Tokyo");
 
