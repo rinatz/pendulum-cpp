@@ -105,7 +105,7 @@ inline DateTime from_ymd(const std::string& input, const std::string& tz = "UTC"
 // The two digits to replace are the hour if replacing them with 00 and 01 gives times an hour
 // apart.
 inline optional<DateTime> parse_overflowed_hour(const std::string& input, const std::string& fmt,
-                                                const cctz::time_zone& tz) {
+                                                const TimeZone& tz) {
     const auto& utc = cctz::utc_time_zone();
     const auto utc_plus_1 = cctz::fixed_time_zone(std::chrono::hours(1));
     const bool has_offset_format = fmt.find('z') != std::string::npos;
@@ -151,7 +151,7 @@ inline DateTime from_format(const std::string& input, const std::string& fmt,
     }
 
     const auto& expanded = internal::expand_format(fmt);
-    const auto ok = cctz::parse(expanded, input, tz_, &tp);
+    const auto ok = cctz::parse(expanded, input, tz_.instance(), &tp);
 
     if (!ok && overflow == Overflow(true)) {
         const auto& dt = internal::parse_overflowed_hour(input, expanded, tz_);

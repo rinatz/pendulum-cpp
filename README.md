@@ -18,9 +18,6 @@ Windows has no time zone database that cctz can read. Set the environment variab
 directory of compiled time zone files, such as the `zoneinfo` directory in the Python package
 `tzdata`.
 
-`timezone_name()` of a local time is `local` on Linux, and the name that the OS gives, such as
-`Asia/Tokyo`, on macOS and Windows.
-
 ## Usage
 
 Pendulum C++ is a header-only library, meaning you can use it by simply copying the `pendulum` directory into your project.
@@ -58,6 +55,15 @@ const auto& now = pendulum::now();              // 2020-04-05T13:21:37+09:00
 const auto& today = pendulum::today();          // 2020-04-05T00:00:00+09:00
 const auto& yesterday = pendulum::yesterday();  // 2020-04-04T00:00:00+09:00
 const auto& tomorrow = pendulum::tomorrow();    // 2020-04-06T00:00:00+09:00
+```
+
+The time zone `"local"` is the time zone of the OS.
+
+```cpp
+const auto& dt = pendulum::datetime(2020, 4, 3, "local");
+
+// local
+dt.timezone_name();
 ```
 
 ### Parsing

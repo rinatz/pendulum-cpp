@@ -257,12 +257,17 @@ TEST(DateTime, Timezone) {
 TEST(DateTime, LocalTimezone) {
     DateTime dt(2020, 4, 3, 15, 0, 0, "local");
 
-#if defined(_WIN32) || defined(__APPLE__)
-    // The name that the OS gives, such as "Asia/Tokyo"
-    EXPECT_EQ(cctz::local_time_zone().name(), dt.timezone_name());
-#else
     EXPECT_EQ("local", dt.timezone_name());
-#endif
+    EXPECT_TRUE(dt.is_local());
+
+    // It stays local through calculations
+    EXPECT_EQ("local", dt.add_months(1).add_hours(1).at(9, 0, 0).next().timezone_name());
+    EXPECT_EQ("local", now().timezone_name());
+
+    // The name is kept if it is given, even if it is the time zone of the OS
+    dt = dt.in_timezone("Asia/Tokyo");
+    EXPECT_EQ("Asia/Tokyo", dt.timezone_name());
+    EXPECT_FALSE(dt.is_local());
 }
 
 TEST(DateTime, Localtime) {
