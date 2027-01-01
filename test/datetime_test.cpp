@@ -441,4 +441,17 @@ TEST(DateTime, IsSameDay) {
     EXPECT_FALSE(dt.is_same_day(utc.in_timezone("Asia/Tokyo")));
 }
 
+TEST(DateTime, FirstLastAndNthOf) {
+    const DateTime dt(2020, 4, 3, 15, 0, 0, "Asia/Tokyo");
+
+    EXPECT_THAT(dt.first_of("month"), DateTime(2020, 4, 1, "Asia/Tokyo"));
+    EXPECT_THAT(dt.first_of("month", kMonday), DateTime(2020, 4, 6, "Asia/Tokyo"));
+    EXPECT_THAT(dt.last_of("quarter"), DateTime(2020, 6, 30, "Asia/Tokyo"));
+    EXPECT_THAT(dt.last_of("month", kFriday), DateTime(2020, 4, 24, "Asia/Tokyo"));
+    EXPECT_THAT(dt.nth_of("month", 2, kMonday), DateTime(2020, 4, 13, "Asia/Tokyo"));
+
+    EXPECT_THAT(dt.first_of("month").timezone_name(), "Asia/Tokyo");
+    EXPECT_THROW(dt.nth_of("month", 5, kMonday), InvalidDateTime);
+}
+
 }  // namespace pendulum

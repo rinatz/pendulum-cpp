@@ -265,6 +265,17 @@ dt.previous();                          // 2020-03-27 00:00:00
 dt.previous(pendulum::KeepTime(true));  // 2020-03-27 15:00:00
 ```
 
+`first_of()`, `last_of()` and `nth_of()` find a day in the month, quarter or year.
+
+```cpp
+dt.first_of("month");                           // 2020-04-01 00:00:00
+dt.first_of("month", pendulum::kMonday);        // 2020-04-06 00:00:00
+dt.last_of("quarter");                          // 2020-06-30 00:00:00
+dt.last_of("month", pendulum::kFriday);         // 2020-04-24 00:00:00
+dt.nth_of("month", 2, pendulum::kMonday);       // 2020-04-13 00:00:00
+dt.nth_of("month", 5, pendulum::kMonday);       // throws InvalidDateTime
+```
+
 It can change the start of week from Monday to Sunday (and other weekdays).
 
 ```cpp
