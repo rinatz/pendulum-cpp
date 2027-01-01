@@ -107,17 +107,17 @@ TEST(DateTime, AtWithOverflow) {
     const DateTime dt(2020, 12, 31, 9, 0, 0, "Asia/Tokyo");
 
     EXPECT_THROW(dt.at(25, 30, 0), InvalidDateTime);
-    EXPECT_THROW(dt.at(25, 30, 0, Overflow::kReject), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 30, 0, Overflow(false)), InvalidDateTime);
 
-    EXPECT_THAT(dt.at(23, 30, 0, Overflow::kAllow), dt.at(23, 30, 0));
-    EXPECT_THAT(dt.at(24, 0, 0, Overflow::kAllow), DateTime(2021, 1, 1, "Asia/Tokyo"));
-    EXPECT_THAT(dt.at(25, 30, 0, Overflow::kAllow), DateTime(2021, 1, 1, 1, 30, 0, "Asia/Tokyo"));
-    EXPECT_THAT(dt.at(49, 0, 0, Overflow::kAllow), DateTime(2021, 1, 2, 1, 0, 0, "Asia/Tokyo"));
+    EXPECT_THAT(dt.at(23, 30, 0, Overflow(true)), dt.at(23, 30, 0));
+    EXPECT_THAT(dt.at(24, 0, 0, Overflow(true)), DateTime(2021, 1, 1, "Asia/Tokyo"));
+    EXPECT_THAT(dt.at(25, 30, 0, Overflow(true)), DateTime(2021, 1, 1, 1, 30, 0, "Asia/Tokyo"));
+    EXPECT_THAT(dt.at(49, 0, 0, Overflow(true)), DateTime(2021, 1, 2, 1, 0, 0, "Asia/Tokyo"));
 
     // Only hours may overflow
-    EXPECT_THROW(dt.at(-1, 0, 0, Overflow::kAllow), InvalidDateTime);
-    EXPECT_THROW(dt.at(25, 60, 0, Overflow::kAllow), InvalidDateTime);
-    EXPECT_THROW(dt.at(25, 0, 60, Overflow::kAllow), InvalidDateTime);
+    EXPECT_THROW(dt.at(-1, 0, 0, Overflow(true)), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 60, 0, Overflow(true)), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 0, 60, Overflow(true)), InvalidDateTime);
 }
 
 TEST(DateTime, AddMonthsClampsToEndOfMonth) {
@@ -213,9 +213,8 @@ TEST(DateTime, DstSkippedTime) {
     EXPECT_THAT(dt.subtract_hours(1).to_iso8601_string(), "2017-03-26T01:30:00+01:00");
 
     // The day of the skipped time does not affect the next day
-    EXPECT_THAT(dt.on(2017, 3, 25).at(26, 30, 0, Overflow::kAllow), dt);
-    EXPECT_THAT(dt.at(26, 30, 0, Overflow::kAllow).to_iso8601_string(),
-                "2017-03-27T02:30:00+02:00");
+    EXPECT_THAT(dt.on(2017, 3, 25).at(26, 30, 0, Overflow(true)), dt);
+    EXPECT_THAT(dt.at(26, 30, 0, Overflow(true)).to_iso8601_string(), "2017-03-27T02:30:00+02:00");
 }
 
 TEST(DateTime, DstRepeatedTime) {
@@ -368,10 +367,11 @@ TEST(DateTime, Subtraction) {
 
 TEST(DateTime, Modifiers) {
     DateTime dt(2020, 4, 3, 15, 0, 0, "local");
-    const auto keep_time = true;
+    const auto keep_time = KeepTime(true);
 
     EXPECT_THAT(dt.next(), DateTime(2020, 4, 10, "local"));
     EXPECT_THAT(dt.next(keep_time), DateTime(2020, 4, 10, 15, 0, 0, "local"));
+    EXPECT_THAT(dt.next(KeepTime(false)), dt.next());
     EXPECT_THAT(dt.next(kFriday), DateTime(2020, 4, 10, "local"));
     EXPECT_THAT(dt.next(kMonday, keep_time), DateTime(2020, 4, 6, 15, 0, 0, "local"));
 

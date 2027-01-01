@@ -27,11 +27,15 @@
 
 namespace pendulum {
 
-// How to handle hours past the end of the day, e.g. 25:00 in a train timetable.
-enum class Overflow {
-    kReject,  // Throw InvalidDateTime
-    kAllow,   // Carry over to the following days
-};
+// Flags are strong types for bool, written as Overflow(true) at the call site. They have no named
+// values, and neither a bare bool nor another flag converts to them.
+
+// Whether to carry hours past the end of the day over to the following days, e.g. 25:00 in a train
+// timetable.
+enum class Overflow : bool {};
+
+// Whether to keep the time of day instead of resetting it to 00:00:00.
+enum class KeepTime : bool {};
 
 enum Weekday {
     kSunday,

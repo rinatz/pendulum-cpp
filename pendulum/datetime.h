@@ -181,8 +181,8 @@ class DateTime {
         return with_local(valid_civil_second(y, m, d, hour(), minute(), second()));
     }
 
-    DateTime at(int hh, int mm, int ss, Overflow overflow = Overflow::kReject) const {
-        const int days = (overflow == Overflow::kAllow && hh >= 24) ? hh / 24 : 0;
+    DateTime at(int hh, int mm, int ss, Overflow overflow = Overflow(false)) const {
+        const int days = (overflow == Overflow(true) && hh >= 24) ? hh / 24 : 0;
         const auto& ymd = date().add_days(days);
         return with_local(
                 valid_civil_second(ymd.year(), ymd.month(), ymd.day(), hh - days * 24, mm, ss));
@@ -253,15 +253,19 @@ class DateTime {
     // Modifiers
     //
 
-    DateTime next(bool keep_time = false) const { return next(day_of_week(), keep_time); }
+    DateTime next(KeepTime keep_time = KeepTime(false)) const {
+        return next(day_of_week(), keep_time);
+    }
 
-    DateTime next(Weekday weekday, bool keep_time = false) const {
+    DateTime next(Weekday weekday, KeepTime keep_time = KeepTime(false)) const {
         return at_date(date().next(weekday), keep_time);
     }
 
-    DateTime previous(bool keep_time = false) const { return previous(day_of_week(), keep_time); }
+    DateTime previous(KeepTime keep_time = KeepTime(false)) const {
+        return previous(day_of_week(), keep_time);
+    }
 
-    DateTime previous(Weekday weekday, bool keep_time = false) const {
+    DateTime previous(Weekday weekday, KeepTime keep_time = KeepTime(false)) const {
         return at_date(date().previous(weekday), keep_time);
     }
 
@@ -351,9 +355,10 @@ class DateTime {
         return cs;
     }
 
-    DateTime at_date(const Date& date, bool keep_time) const {
+    DateTime at_date(const Date& date, KeepTime keep_time) const {
         const cctz::civil_day& ymd = date.instance();
-        const auto seconds = keep_time ? cs_ - cctz::civil_second(cctz::civil_day(cs_)) : 0;
+        const auto seconds =
+                keep_time == KeepTime(true) ? cs_ - cctz::civil_second(cctz::civil_day(cs_)) : 0;
         return DateTime(cctz::civil_second(ymd) + seconds, tz_);
     }
 
