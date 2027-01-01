@@ -159,7 +159,13 @@ class Period {
 
     int in_weeks() const { return in_days() / 7; }
     int remaining_days() const { return in_days() % 7; }
-    int in_days() const { return static_cast<int>(in_hours() / 24); }
+
+    // Counts full days by the local time of the start, so a day with a clock change is one day
+    // although it is 23 or 25 hours long.
+    int in_days() const {
+        const DateTime stop(stop_.time_point(), start_.timezone());
+        return static_cast<int>((stop.instance() - start_.instance()) / (24 * 60 * 60));
+    }
 
     std::int64_t in_hours() const { return in_minutes() / 60; }
     std::int64_t in_minutes() const { return in_seconds() / 60; }

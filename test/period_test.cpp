@@ -313,4 +313,40 @@ TEST(Period, RangeAcrossDst) {
                                      "2017-03-26T00:30:00+01:00"));
 }
 
+TEST(Period, InDaysAcrossClockChange) {
+    const std::string tz = "Europe/Paris";
+
+    // 23 hours
+    EXPECT_THAT(Period(DateTime(2017, 3, 25, 12, 0, 0, tz), DateTime(2017, 3, 26, 12, 0, 0, tz))
+                        .in_days(),
+                1);
+    EXPECT_THAT(Period(DateTime(2017, 3, 25, 12, 0, 0, tz), DateTime(2017, 3, 26, 11, 59, 59, tz))
+                        .in_days(),
+                0);
+    EXPECT_THAT(Period(DateTime(2017, 3, 26, 12, 0, 0, tz), DateTime(2017, 3, 25, 12, 0, 0, tz))
+                        .in_days(),
+                -1);
+
+    // 24 hours, but not a full day of 25 hours
+    EXPECT_THAT(Period(DateTime(2017, 10, 28, 12, 0, 0, tz), DateTime(2017, 10, 29, 11, 0, 0, tz))
+                        .in_days(),
+                0);
+    EXPECT_THAT(Period(DateTime(2017, 10, 28, 12, 0, 0, tz), DateTime(2017, 10, 29, 12, 0, 0, tz))
+                        .in_days(),
+                1);
+
+    const auto& week = Period(DateTime(2017, 3, 20, tz), DateTime(2017, 3, 27, tz));
+    EXPECT_THAT(week.in_days(), 7);
+    EXPECT_THAT(week.in_weeks(), 1);
+    EXPECT_THAT(week.remaining_days(), 0);
+    EXPECT_THAT(week.in_hours(), 167);
+}
+
+TEST(Period, InDaysBetweenTimezones) {
+    // The stop is 12:00 in Paris
+    const auto& p = Period(DateTime(2017, 3, 25, 12, 0, 0, "Europe/Paris"),
+                           DateTime(2017, 3, 26, 10, 0, 0, "UTC"));
+    EXPECT_THAT(p.in_days(), 1);
+}
+
 }  // namespace pendulum
