@@ -134,6 +134,54 @@ TEST(Parser, InvalidDateTime) {
     EXPECT_THROW(parse("2023-01-01T00:00:61"), PendulumException);
 }
 
+TEST(Parser, ZeroMonthAndDay) {
+    EXPECT_THROW(parse("2023-00"), PendulumException);
+    EXPECT_THROW(parse("2023-00-01"), PendulumException);
+    EXPECT_THROW(parse("2023-01-00"), PendulumException);
+}
+
+TEST(Parser, Offsets) {
+    const DateTime want(2023, 1, 1, 10, 0, 0, "Asia/Tokyo");
+
+    for (const auto& offset : {"Z", "+00:00", "+0000", "+00"}) {
+        const auto input = std::string("2023-01-01T01:00:00") + offset;
+
+        EXPECT_THAT(parse(input, "Asia/Tokyo").to_iso8601_string(), "2023-01-01T10:00:00+09:00");
+        EXPECT_THAT(from_format(input, "%Y-%m-%dT%H:%M:%S%z"), want);
+        EXPECT_THAT(from_format(input, "%Y-%m-%dT%H:%M:%S%Ez"), want);
+    }
+
+    EXPECT_THROW(parse("2023-01-01T01:00:00+24:00"), PendulumException);
+    EXPECT_THROW(parse("2023-01-01T01:00:00+09:60"), PendulumException);
+}
+
+TEST(Parser, TwelveHourClock) {
+    EXPECT_THAT(from_format("2023-01-01 01:30 PM", "%Y-%m-%d %I:%M %p"),
+                DateTime(2023, 1, 1, 13, 30, 0));
+    EXPECT_THAT(from_format("2023-01-01 12:30 AM", "%Y-%m-%d %I:%M %p"),
+                DateTime(2023, 1, 1, 0, 30, 0));
+}
+
+TEST(Parser, Overflow) {
+    const auto allow = Overflow::kAllow;
+    const DateTime want(2027, 1, 2, 1, 30, 0, "Asia/Tokyo");
+
+    EXPECT_THROW(parse("2027-01-01 25:30:00", "Asia/Tokyo"), PendulumException);
+    EXPECT_THROW(parse("2027-01-01 24:00:00"), PendulumException);
+
+    EXPECT_THAT(parse("2027-01-01 25:30:00", "Asia/Tokyo", allow), want);
+    EXPECT_THAT(parse("2027-01-01T25:30:00+09:00", allow), want);
+    EXPECT_THAT(parse("2027-01-01 25:30:00", allow), DateTime(2027, 1, 2, 1, 30, 0));
+    EXPECT_THAT(parse("2027-01-01 01:30:00", allow), DateTime(2027, 1, 1, 1, 30, 0));
+
+    EXPECT_THAT(from_format("2027-01-01 25:30", "%Y-%m-%d %H:%M", "Asia/Tokyo", allow), want);
+    EXPECT_THAT(from_format("2027-01-01 25:30", "%Y-%m-%d %R", "Asia/Tokyo", allow), want);
+    EXPECT_THAT(from_format("2027-01-01 48:00:00", "%F %T", allow), DateTime(2027, 1, 3));
+
+    EXPECT_THROW(parse("2027-01-01 25:60:00", allow), PendulumException);
+    EXPECT_THROW(parse("2027-02-29 25:30:00", allow), PendulumException);
+}
+
 TEST(Parser, InvalidDateTimeWithFormat) {
     EXPECT_THROW(from_format("2023-02-30", "%Y-%m-%d"), PendulumException);
     EXPECT_THROW(from_format("2023-13-01", "%Y-%m-%d"), PendulumException);

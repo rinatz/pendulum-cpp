@@ -23,6 +23,7 @@
 #include <gmock/gmock.h>
 
 #include <iterator>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -266,6 +267,38 @@ TEST(Period, InvertedPeriodCalculations) {
     EXPECT_EQ(-10, period.in_days());
     EXPECT_EQ(-1, period.in_weeks());
     EXPECT_EQ(-3, period.remaining_days());
+}
+
+TEST(Period, RangeFromEndOfMonth) {
+    std::vector<std::string> dates;
+
+    for (const auto& dt : Period(DateTime(2020, 1, 31), DateTime(2020, 5, 31)).range("months")) {
+        dates.push_back(dt.to_date_string());
+    }
+
+    EXPECT_THAT(dates, testing::ElementsAre("2020-01-31", "2020-02-29", "2020-03-31", "2020-04-30",
+                                            "2020-05-31"));
+}
+
+TEST(Period, RangeAcrossDst) {
+    const DateTime start(2017, 3, 25, 2, 30, 0, "Europe/Paris");
+    std::vector<std::string> days, hours;
+
+    for (const auto& dt : Period(start, start.add_days(2)).range("days")) {
+        days.push_back(dt.to_iso8601_string());
+    }
+
+    EXPECT_THAT(days, testing::ElementsAre("2017-03-25T02:30:00+01:00", "2017-03-26T03:30:00+02:00",
+                                           "2017-03-27T02:30:00+02:00"));
+
+    for (const auto& dt :
+         Period(start.add_days(1), start.add_days(1).add_hours(-2)).range("hours")) {
+        hours.push_back(dt.to_iso8601_string());
+    }
+
+    EXPECT_THAT(hours,
+                testing::ElementsAre("2017-03-26T03:30:00+02:00", "2017-03-26T01:30:00+01:00",
+                                     "2017-03-26T00:30:00+01:00"));
 }
 
 }  // namespace pendulum

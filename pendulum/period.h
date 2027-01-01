@@ -41,7 +41,8 @@ class DateTimeIterator {
     using reference = const DateTime&;
     using iterator_category = std::input_iterator_tag;
 
-    using Add = std::function<DateTime(const DateTime*)>;
+    // Returns the next value from the current one and the number of steps from the start.
+    using Add = std::function<DateTime(const DateTime&, int)>;
     using Compare = std::function<bool(const DateTime&, const DateTime&)>;
 
     DateTimeIterator() = default;
@@ -80,7 +81,7 @@ class DateTimeIterator {
 
    private:
     void next() {
-        *dt_ = add_(&*dt_);
+        *dt_ = add_(*dt_, ++steps_);
 
         if (!cmp_(*dt_, *stop_)) {
             clear();
@@ -98,6 +99,7 @@ class DateTimeIterator {
     internal::optional<DateTime> stop_;
     Add add_;
     Compare cmp_;
+    int steps_ = 0;
 };
 
 class DateTimeRange {
@@ -162,21 +164,24 @@ class Period {
     bool contains(const DateTime& dt) const { return start_ <= dt && dt <= stop_; }
 
     DateTimeRange range(const std::string& unit, int step = 1) const {
-        using namespace std::placeholders;
+        const int n = step * sign();
+        const auto start = start_;
         DateTimeIterator::Add add;
 
+        // Years, months and days are added to the start, not to the previous value, so that
+        // clamping to the end of a month or skipping a clock change affects only that value.
         if (unit == "years") {
-            add = std::bind(&DateTime::add_years, _1, step * sign());
+            add = [start, n](const DateTime&, int i) { return start.add_years(i * n); };
         } else if (unit == "months") {
-            add = std::bind(&DateTime::add_months, _1, step * sign());
+            add = [start, n](const DateTime&, int i) { return start.add_months(i * n); };
         } else if (unit == "days") {
-            add = std::bind(&DateTime::add_days, _1, step * sign());
+            add = [start, n](const DateTime&, int i) { return start.add_days(i * n); };
         } else if (unit == "hours") {
-            add = std::bind(&DateTime::add_hours, _1, step * sign());
+            add = [n](const DateTime& dt, int) { return dt.add_hours(n); };
         } else if (unit == "minutes") {
-            add = std::bind(&DateTime::add_minutes, _1, step * sign());
+            add = [n](const DateTime& dt, int) { return dt.add_minutes(n); };
         } else if (unit == "seconds") {
-            add = std::bind(&DateTime::add_seconds, _1, step * sign());
+            add = [n](const DateTime& dt, int) { return dt.add_seconds(n); };
         } else {
             throw InvalidUnit("unit for range(): " + unit);
         }
@@ -184,12 +189,7 @@ class Period {
         return DateTimeRange(DateTimeIterator(start_, stop_, add, cmp()), DateTimeIterator());
     }
 
-    DateTimeIterator begin() const {
-        using namespace std::placeholders;
-        const auto& add = std::bind(&DateTime::add_days, _1, sign());
-        return DateTimeIterator(start_, stop_, add, cmp());
-    }
-
+    DateTimeIterator begin() const { return range("days").begin(); }
     DateTimeIterator end() const { return DateTimeIterator(); }
 
    private:

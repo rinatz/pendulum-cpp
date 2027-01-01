@@ -56,9 +56,7 @@ inline DateTime now(const std::string& tz = "local") {
     }
 
     const auto& timezone = internal::timezone(tz);
-    const auto& cs = cctz::convert(std::chrono::system_clock::now(), timezone);
-
-    return DateTime(cs, timezone);
+    return DateTime(date::floor<std::chrono::seconds>(std::chrono::system_clock::now()), timezone);
 }
 
 inline DateTime today(const std::string& tz = "local") { return now(tz).start_of("day"); }
@@ -67,10 +65,7 @@ inline DateTime tomorrow(const std::string& tz = "local") { return today(tz).add
 
 inline DateTime from_timestamp(time_t timestamp, const std::string& tz = "UTC") {
     const auto& timezone = internal::timezone(tz);
-    const auto& tp = std::chrono::system_clock::from_time_t(timestamp);
-    const auto& cs = cctz::convert(tp, timezone);
-
-    return DateTime(cs, timezone);
+    return DateTime(date::sys_seconds(std::chrono::seconds(timestamp)), timezone);
 }
 
 inline DateTime from_localtime(const std::tm& tm) {
