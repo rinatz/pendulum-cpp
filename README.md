@@ -14,9 +14,19 @@
 
 - [cctz] (2.4 or later on Windows, to get the local time zone)
 
+### Time zone database on Windows
+
 Windows has no time zone database that cctz can read. Set the environment variable `TZDIR` to a
-directory of compiled time zone files, such as the `zoneinfo` directory in the Python package
-`tzdata`.
+directory of compiled time zone files, such as the one in the Python package `tzdata`.
+
+```
+> pip install tzdata
+> python -c "import os, tzdata; print(os.path.join(os.path.dirname(tzdata.__file__), 'zoneinfo'))"
+> set TZDIR=<the directory printed above>
+```
+
+Without it, every time zone except UTC and fixed offsets throws `pendulum::InvalidTimezone`. This
+includes `"local"`, which `pendulum::now()` and `pendulum::today()` use by default.
 
 ## Usage
 

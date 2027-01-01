@@ -61,8 +61,8 @@ inline DateTime now(const std::string& tz = "local") {
     return DateTime(std::chrono::time_point_cast<cctz::seconds>(now), timezone);
 }
 
-inline bool DateTime::is_past() const { return *this < now(); }
-inline bool DateTime::is_future() const { return *this > now(); }
+inline bool DateTime::is_past() const { return *this < now("UTC"); }
+inline bool DateTime::is_future() const { return *this > now("UTC"); }
 
 inline DateTime today(const std::string& tz = "local") { return now(tz).start_of("day"); }
 inline DateTime yesterday(const std::string& tz = "local") { return today(tz).add_days(-1); }

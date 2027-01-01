@@ -261,6 +261,26 @@ TEST(DateTime, LocalTimezone) {
     EXPECT_TRUE(dt.is_local());
 }
 
+#ifdef _WIN32
+// Run this alone without TZDIR, because cctz keeps the time zones that it has loaded
+TEST(DateTime, NoTimezoneDatabase) {
+    size_t size = 0;
+    getenv_s(&size, nullptr, 0, "TZDIR");
+
+    if (size > 0) {
+        GTEST_SKIP() << "TZDIR is set";
+    }
+
+    EXPECT_THROW(now(), InvalidTimezone);
+    EXPECT_THROW(today(), InvalidTimezone);
+    EXPECT_THROW(local(2020, 4, 3), InvalidTimezone);
+    EXPECT_THROW(DateTime(2020, 4, 3, "Asia/Tokyo"), InvalidTimezone);
+
+    EXPECT_TRUE(now("UTC").is_utc());
+    EXPECT_TRUE(DateTime(2020, 4, 3).is_past());
+}
+#endif  // _WIN32
+
 TEST(DateTime, Localtime) {
     time_t timestamp = std::time(nullptr);
     const auto* want = std::localtime(&timestamp);

@@ -73,3 +73,8 @@ jobs:
 
       - name: Test
         run: ctest --preset conan-release --output-on-failure
+
+      - name: Test without the time zone database
+        if: runner.os == 'Windows'
+        shell: bash
+        run: env -u TZDIR ./build/Release/pendulum_test.exe --gtest_filter=DateTime.NoTimezoneDatabase
