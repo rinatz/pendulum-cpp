@@ -77,6 +77,7 @@ class Date {
 
     int day_of_year() const { return cctz::get_yearday(ymd_); }
     int week_of_month() const { return week_of_year() - day(1).week_of_year() + 1; }
+    int quarter() const { return (month() - 1) / 3 + 1; }
     int week_of_year() const { return std::stoi(format("%V")); }
 
     bool is_leap_year() const {

@@ -423,4 +423,22 @@ TEST(DateTime, UnorderedMap) {
     EXPECT_THAT(map[DateTime()], 1);
 }
 
+TEST(DateTime, Quarter) {
+    EXPECT_THAT(DateTime(2020, 3, 31, 23, 59, 59).quarter(), 1);
+    EXPECT_THAT(DateTime(2020, 4, 1).quarter(), 2);
+}
+
+TEST(DateTime, IsSameDay) {
+    const DateTime dt(2020, 4, 3, 21, 54, 13, "Asia/Tokyo");
+
+    EXPECT_TRUE(dt.is_same_day(DateTime(2020, 4, 3, "Asia/Tokyo")));
+    EXPECT_FALSE(dt.is_same_day(DateTime(2020, 4, 4, "Asia/Tokyo")));
+    EXPECT_FALSE(dt.is_same_day(DateTime(2021, 4, 3, "Asia/Tokyo")));
+
+    // 2020-04-03T23:00:00Z is the next day in Tokyo
+    const DateTime utc(2020, 4, 3, 23);
+    EXPECT_TRUE(dt.is_same_day(utc));
+    EXPECT_FALSE(dt.is_same_day(utc.in_timezone("Asia/Tokyo")));
+}
+
 }  // namespace pendulum

@@ -178,4 +178,12 @@ TEST(Date, UnorderedMap) {
     EXPECT_THAT(map[Date()], 1);
 }
 
+TEST(Date, Quarter) {
+    const int quarters[] = {1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4};
+
+    for (int month = 1; month <= 12; ++month) {
+        EXPECT_THAT(Date(2020, month, 1).quarter(), quarters[month - 1]);
+    }
+}
+
 }  // namespace pendulum
