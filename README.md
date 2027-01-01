@@ -90,6 +90,25 @@ std::tm gmtime;
 dt.mkgmtime(&gmtime);
 ```
 
+### std::chrono conversion
+
+```cpp
+using namespace std::chrono;
+
+const auto& now = system_clock::now();
+
+// From std::chrono::time_point
+pendulum::DateTime dt(now, "Asia/Tokyo");   // 2020-04-03T21:54:13+09:00
+
+// To std::chrono::time_point
+system_clock::time_point tp = dt.time_point();
+
+// From a period to std::chrono::seconds
+pendulum::period(dt, dt.add_hours(2)).duration();   // 7200s
+```
+
+The time zone is UTC if omitted.
+
 ### Attributes
 
 ```cpp
