@@ -204,6 +204,48 @@ class Date {
         throw InvalidUnit("unit for end_of(): " + unit);
     }
 
+    // The unit is "month", "quarter" or "year"
+
+    Date first_of(const std::string& unit) const {
+        if (unit == "month") {
+            return start_of_month();
+        }
+        if (unit == "quarter") {
+            return on(year(), quarter() * 3 - 2, 1);
+        }
+        if (unit == "year") {
+            return start_of_year();
+        }
+        throw InvalidUnit("unit for first_of(), last_of() or nth_of(): " + unit);
+    }
+
+    Date first_of(const std::string& unit, Weekday weekday) const {
+        return first_of(unit).add_days(-1).next(weekday);
+    }
+
+    Date last_of(const std::string& unit) const {
+        const auto& first = first_of(unit);
+        const int months = unit == "month" ? 1 : unit == "quarter" ? 3 : 12;
+        return first.add_months(months).add_days(-1);
+    }
+
+    Date last_of(const std::string& unit, Weekday weekday) const {
+        return last_of(unit).add_days(1).previous(weekday);
+    }
+
+    // Throws InvalidDateTime if there is no such day, e.g. the fifth Monday of a month with four
+    Date nth_of(const std::string& unit, int n, Weekday weekday) const {
+        const auto& first = first_of(unit, weekday);
+        const int count = (last_of(unit, weekday).instance() - first.instance()) / 7 + 1;
+
+        if (n < 1 || n > count) {
+            throw InvalidDateTime("No occurrence " + std::to_string(n) + " of the weekday in the " +
+                                  unit + " of " + to_date_string());
+        }
+
+        return first.add_days(7 * (n - 1));
+    }
+
     //
     // Low-level API
     //

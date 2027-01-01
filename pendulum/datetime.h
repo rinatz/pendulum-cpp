@@ -321,6 +321,29 @@ class DateTime {
         throw InvalidUnit("unit for end_of(): " + unit);
     }
 
+    // The unit is "month", "quarter" or "year". The time is 00:00:00.
+
+    DateTime first_of(const std::string& unit) const {
+        return at_date(date().first_of(unit), KeepTime(false));
+    }
+
+    DateTime first_of(const std::string& unit, Weekday weekday) const {
+        return at_date(date().first_of(unit, weekday), KeepTime(false));
+    }
+
+    DateTime last_of(const std::string& unit) const {
+        return at_date(date().last_of(unit), KeepTime(false));
+    }
+
+    DateTime last_of(const std::string& unit, Weekday weekday) const {
+        return at_date(date().last_of(unit, weekday), KeepTime(false));
+    }
+
+    // Throws InvalidDateTime if there is no such day, e.g. the fifth Monday of a month with four
+    DateTime nth_of(const std::string& unit, int n, Weekday weekday) const {
+        return at_date(date().nth_of(unit, n, weekday), KeepTime(false));
+    }
+
     DateTime in_timezone(const std::string& name) const {
         return DateTime(tp_, internal::timezone(name));
     }
