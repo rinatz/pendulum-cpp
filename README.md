@@ -1,6 +1,6 @@
 # `Pendulum C++`
 
-`Pendulum C++` is a simple wrapper around [cctz] inspired by [Pendulum] that is beautiful Python library.
+`Pendulum C++` is a simple wrapper around [date] inspired by [Pendulum] that is beautiful Python library.
 
 ![](https://img.shields.io/static/v1?logo=c%2B%2B&label=Language&message=C%2B%2B11&color=00599C)
 
@@ -8,11 +8,14 @@
 
 - [Requirements](#requirements)
 - [Usage](#usage)
+- [Migrating from 1.x](#migrating-from-1x)
 - [How to develop](#how-to-develop)
 
 ## Requirements
 
-- [cctz]
+- [date] including its time zone library (`date-tz`). 3.0.6 or later is recommended: when older versions
+  use the time zone database of the system, they ignore daylight saving time after the last
+  transition listed in the database, which is 2037 on many systems and earlier on some.
 
 ## Usage
 
@@ -27,7 +30,7 @@ Pendulum C++ is a header-only library, meaning you can use it by simply copying 
 ### Build
 
 ```
-$ g++ -std=c++11 -I<INCLUDE_PATH> -L<LIBRARY_PATH> <SOURCES> -lcctz
+$ g++ -std=c++11 -I<INCLUDE_PATH> -L<LIBRARY_PATH> <SOURCES> -ldate-tz
 ```
 
 ### Instantiation
@@ -130,11 +133,40 @@ dt.at(25, 30, 0);                                   // throws InvalidDateTime
 dt.at(25, 30, 0, pendulum::Overflow::kAllow);       // 2020-04-04T01:30:00+00:00
 ```
 
+`parse()` and `from_format()` accept it too.
+
+```cpp
+// 2027-01-02T01:30:00+09:00
+pendulum::parse("2027-01-01 25:30:00", "Asia/Tokyo", pendulum::Overflow::kAllow);
+
+// 2027-01-02T01:30:00+00:00
+pendulum::parse("2027-01-01 25:30:00", pendulum::Overflow::kAllow);
+```
+
 Adding or subtracting years and months is clamped to the end of the month instead.
 
 ```cpp
 pendulum::datetime(2020, 5, 31).add_months(1);  // 2020-06-30T00:00:00+00:00
 ```
+
+### Daylight saving time
+
+A local time that is skipped when clocks go forward moves forward by the length of the gap. A local
+time that is repeated when clocks go back is the earlier one.
+
+```cpp
+// 2017-03-26T03:30:00+02:00
+auto dt = pendulum::datetime(2017, 3, 26, 2, 30, 0, "Europe/Paris");
+
+// 2017-10-29T02:30:00+02:00
+dt = pendulum::datetime(2017, 10, 29, 2, 30, 0, "Europe/Paris");
+
+// 2017-10-29T02:30:00+01:00
+dt = dt.add_hours(1);
+```
+
+Adding years, months and days keeps the local time, and adding hours, minutes and seconds adds
+elapsed time.
 
 ### Fluent helpers
 
@@ -250,6 +282,27 @@ pendulum::test(cpp98, [&]() {
 pendulum::now();        // 2020-04-04T23:30:52+09:00
 ```
 
+## Migrating from 1.x
+
+2.0 replaces [cctz] with [date].
+
+- Link `date-tz` instead of `cctz`.
+- `Date::instance()`, `DateTime::instance()` and `DateTime::timezone()` no longer return the types of
+  cctz, and the constructors no longer accept them.
+- `add_hours()`, `add_minutes()` and `add_seconds()` add elapsed time, so the local time can differ
+  by the clock change from the one of 1.x.
+- `Period::range()` adds years, months and days to the start. The months from 2020-01-31 are
+  2020-02-29, 2020-03-31, and so on, not 2020-02-29, 2020-03-29.
+- `Period::in_seconds()`, `in_minutes()` and `in_hours()` return `std::int64_t` instead of `int`, which
+  overflowed for periods over 68 years.
+- `format()` and `from_format()` no longer support the extensions of cctz and the C library, such as
+  `%E4Y`, `%E*S`, `%s`, `%k`, `%l` and `%P`. `format()` outputs them as they are.
+- Parsing rejects 60 seconds, weekdays that do not match the date, and years over 4 digits except
+  with `%Y%m%d`.
+- Years are limited to between -32767 and 32767.
+- `TZ` must be the name of a time zone when `"local"` is used. Other values, such as `JST-9`, throw
+  `InvalidTimezone` instead of being treated as UTC.
+
 ## How to develop
 
 ### Project structure
@@ -294,3 +347,4 @@ $ ./build/<Debug|Release>/pendulum_test
 
 [Pendulum]:https://pendulum.eustace.io/
 [cctz]:https://github.com/google/cctz
+[date]:https://github.com/HowardHinnant/date
