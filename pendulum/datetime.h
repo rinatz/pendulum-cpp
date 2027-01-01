@@ -323,7 +323,9 @@ class DateTime {
     }
 
     //
-    // Internals
+    // Low-level API
+    //
+    // Exposes the types of cctz. It may change incompatibly if the underlying library changes.
     //
 
     const cctz::time_zone& timezone() const { return tz_; }
