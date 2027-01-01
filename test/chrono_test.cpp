@@ -57,29 +57,6 @@ TEST(Chrono, DateTimeToTimePoint) {
     EXPECT_THAT(DateTime(2300, 1, 1).time_point().time_since_epoch().count(), 10413792000);
 }
 
-TEST(Chrono, DateFromTimePoint) {
-    // 2020-04-03T23:30:00Z
-    const auto& tp = system_clock::from_time_t(1585956600);
-
-    EXPECT_THAT(Date(tp), Date(2020, 4, 3));
-    EXPECT_THAT(Date(tp, "Asia/Tokyo"), Date(2020, 4, 4));
-    EXPECT_THAT(Date(system_clock::from_time_t(0) - milliseconds(1)), Date(1969, 12, 31));
-    EXPECT_THROW(Date(tp, "invalid"), InvalidTimezone);
-}
-
-TEST(Chrono, DateToTimePoint) {
-    const Date date(2020, 4, 3);
-    const system_clock::time_point tp = date.time_point("Asia/Tokyo");
-
-    EXPECT_THAT(DateTime(tp, "Asia/Tokyo"), DateTime(2020, 4, 3, "Asia/Tokyo"));
-    EXPECT_THAT(Date(tp, "Asia/Tokyo"), date);
-    EXPECT_THAT(DateTime(date.time_point()), DateTime(2020, 4, 3));
-
-    // The day starts at 01:00 because of a clock change
-    EXPECT_THAT(DateTime(Date(2018, 11, 4).time_point("America/Sao_Paulo"), "America/Sao_Paulo"),
-                DateTime(2018, 11, 4, 1, 0, 0, "America/Sao_Paulo"));
-}
-
 TEST(Chrono, PeriodDuration) {
     const DateTime dt(1970, 1, 1);
 

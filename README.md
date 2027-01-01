@@ -99,11 +99,9 @@ const auto& now = system_clock::now();
 
 // From std::chrono::time_point
 pendulum::DateTime dt(now, "Asia/Tokyo");   // 2020-04-03T21:54:13+09:00
-pendulum::Date date(now, "Asia/Tokyo");     // 2020-04-03
 
 // To std::chrono::time_point
 system_clock::time_point tp = dt.time_point();
-tp = date.time_point("Asia/Tokyo");         // 2020-04-03T00:00:00+09:00
 
 // From a period to std::chrono::seconds
 pendulum::period(dt, dt.add_hours(2)).duration();   // 7200s
