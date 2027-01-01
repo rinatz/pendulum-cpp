@@ -157,6 +157,19 @@ class Period {
 
     std::chrono::seconds duration() const { return stop_.time_point() - start_.time_point(); }
 
+    int in_years() const { return in_months() / 12; }
+
+    // Counts full months by the local time of the start. The end of a shorter month completes a
+    // month, e.g. from January 31 to February 28, as add_months() clamps to it.
+    int in_months() const {
+        const DateTime stop(stop_.time_point(), start_.timezone());
+        const int months = (stop.year() - start_.year()) * 12 + stop.month() - start_.month();
+        const auto& dt = start_.add_months(months);
+        const bool is_over = invert_ ? dt < stop : dt > stop;
+
+        return is_over ? months - sign() : months;
+    }
+
     int in_weeks() const { return in_days() / 7; }
     int remaining_days() const { return in_days() % 7; }
 

@@ -292,6 +292,21 @@ for (const auto& dt : period.range("days")) {
 }
 ```
 
+```cpp
+const auto& period =
+        pendulum::period(pendulum::datetime(2020, 1, 31), pendulum::datetime(2021, 3, 1));
+
+period.in_years();          // 1
+period.in_months();         // 13
+period.in_weeks();          // 56
+period.remaining_days();    // 3
+period.in_days();           // 395
+period.in_hours();          // 9480
+```
+
+Years, months, weeks and days are counted in the time zone of the start, and a part of a unit is not
+counted. They are negative if the stop is before the start.
+
 ### Low-level API
 
 The underlying [cctz] objects are available when you need to use cctz directly.
