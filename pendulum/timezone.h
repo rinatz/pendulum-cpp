@@ -24,7 +24,6 @@
 #define PENDULUM_TIMEZONE_H_
 
 #include <chrono>
-#include <ctime>
 #include <string>
 
 #include <cctz/time_zone.h>
@@ -34,21 +33,16 @@
 namespace pendulum {
 namespace internal {
 
+// Without the database, cctz silently uses UTC as the local time zone. Windows does not have it,
+// and the other operating systems without it are in UTC.
+inline bool has_timezone_database() {
 #ifdef _WIN32
-// Whether the time zone of the OS is UTC, without the time zone database
-inline bool is_os_utc() {
-    // Midnight in UTC in winter and summer, because some time zones are the same as UTC in winter
-    for (const std::time_t midnight : {1735689600, 1751328000}) {
-        std::tm tm{};
-
-        if (localtime_s(&tm, &midnight) != 0 || tm.tm_hour != 0 || tm.tm_min != 0) {
-            return false;
-        }
-    }
-
+    cctz::time_zone tz;
+    return cctz::load_time_zone("Asia/Tokyo", &tz);
+#else
     return true;
+#endif
 }
-#endif  // _WIN32
 
 inline cctz::time_zone timezone(const std::string& name) {
     if (name == "UTC") {
@@ -56,16 +50,11 @@ inline cctz::time_zone timezone(const std::string& name) {
     }
 
     if (name == "local") {
-        const auto local = cctz::local_time_zone();
-
-#ifdef _WIN32
-        // cctz falls back to UTC if it cannot find the time zone database, which Windows lacks
-        if (local == cctz::utc_time_zone() && !is_os_utc()) {
+        if (!has_timezone_database()) {
             throw InvalidTimezone("tz: local - set TZDIR to the time zone database");
         }
-#endif  // _WIN32
 
-        return local;
+        return cctz::local_time_zone();
     }
 
     cctz::time_zone tz;

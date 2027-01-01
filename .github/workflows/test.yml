@@ -77,4 +77,7 @@ jobs:
       - name: Test without the time zone database
         if: runner.os == 'Windows'
         shell: bash
-        run: env -u TZDIR ./build/Release/pendulum_test.exe --gtest_filter=DateTime.NoTimezoneDatabase
+        # The test is skipped if it finds the database, so check that it has run
+        run: |
+          env -u TZDIR ./build/Release/pendulum_test.exe --gtest_filter=DateTime.NoTimezoneDatabase | tee result.txt
+          grep -F "[  PASSED  ] 1 test." result.txt
