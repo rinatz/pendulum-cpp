@@ -188,7 +188,7 @@ TEST(DateTime, Attributes) {
     EXPECT_THAT(DateTime::epoch().timestamp(), 0);
 }
 
-TEST(DateTime, DISABLED_Dst) {
+TEST(DateTime, Dst) {
     // In timezone
     DateTime dt(2017, 3, 26, 1, 30, 0, "Europe/Paris");
     EXPECT_EQ(1, dt.offset_hours());
@@ -200,6 +200,50 @@ TEST(DateTime, DISABLED_Dst) {
     // In timezone from UTC
     dt = DateTime(2013, 3, 31, 2, 30, 0, "Europe/Paris");
     EXPECT_EQ(DateTime(2013, 3, 31, 3, 30, 0, "Europe/Paris"), dt.in_timezone("Europe/Paris"));
+}
+
+TEST(DateTime, DstSkippedTime) {
+    // 02:00-03:00 does not exist
+    const DateTime dt(2017, 3, 26, 2, 30, 0, "Europe/Paris");
+
+    EXPECT_THAT(dt.to_iso8601_string(), "2017-03-26T03:30:00+02:00");
+    EXPECT_THAT(dt.hour(), 3);
+
+    EXPECT_THAT(DateTime(2017, 3, 25, 2, 30, 0, "Europe/Paris").add_days(1), dt);
+    EXPECT_THAT(dt.subtract_hours(1).to_iso8601_string(), "2017-03-26T01:30:00+01:00");
+
+    // The day of the skipped time does not affect the next day
+    EXPECT_THAT(dt.on(2017, 3, 25).at(26, 30, 0, Overflow::kAllow), dt);
+    EXPECT_THAT(dt.at(26, 30, 0, Overflow::kAllow).to_iso8601_string(),
+                "2017-03-27T02:30:00+02:00");
+}
+
+TEST(DateTime, DstRepeatedTime) {
+    // 02:00-03:00 occurs twice
+    const DateTime first(2017, 10, 29, 2, 30, 0, "Europe/Paris");
+    const auto& second = first.add_hours(1);
+
+    EXPECT_THAT(first.to_iso8601_string(), "2017-10-29T02:30:00+02:00");
+    EXPECT_THAT(second.to_iso8601_string(), "2017-10-29T02:30:00+01:00");
+    EXPECT_THAT(second.timestamp() - first.timestamp(), 3600);
+
+    EXPECT_THAT(second.in_timezone("UTC").in_timezone("Europe/Paris"), second);
+    EXPECT_THAT(second.minute(45).to_iso8601_string(), "2017-10-29T02:45:00+01:00");
+    EXPECT_THAT(second.start_of("hour").to_iso8601_string(), "2017-10-29T02:00:00+01:00");
+    EXPECT_THAT(second.end_of("hour").to_iso8601_string(), "2017-10-29T02:59:59+01:00");
+}
+
+TEST(DateTime, DstAfter2037) {
+    EXPECT_THAT(DateTime(2040, 7, 1, "America/New_York").offset(), -14400);
+    EXPECT_THAT(DateTime(2040, 1, 1, "America/New_York").offset(), -18000);
+}
+
+TEST(DateTime, TimestampOfDistantYears) {
+    EXPECT_THAT(DateTime(2300, 1, 1).timestamp(), 10413792000);
+    EXPECT_THAT(DateTime(1600, 1, 1).timestamp(), -11676096000);
+
+    EXPECT_THAT(from_timestamp(10413792000), DateTime(2300, 1, 1));
+    EXPECT_THAT(from_timestamp(-11676096000), DateTime(1600, 1, 1));
 }
 
 TEST(DateTime, Timezone) {

@@ -136,6 +136,25 @@ Adding or subtracting years and months is clamped to the end of the month instea
 pendulum::datetime(2020, 5, 31).add_months(1);  // 2020-06-30T00:00:00+00:00
 ```
 
+### Daylight saving time
+
+A local time that is skipped when clocks go forward moves forward by the length of the gap. A local
+time that is repeated when clocks go back is the earlier one.
+
+```cpp
+// 2017-03-26T03:30:00+02:00
+auto dt = pendulum::datetime(2017, 3, 26, 2, 30, 0, "Europe/Paris");
+
+// 2017-10-29T02:30:00+02:00
+dt = pendulum::datetime(2017, 10, 29, 2, 30, 0, "Europe/Paris");
+
+// 2017-10-29T02:30:00+01:00
+dt = dt.add_hours(1);
+```
+
+Adding years, months and days keeps the local time, and adding hours, minutes and seconds adds
+elapsed time.
+
 ### Fluent helpers
 
 ```cpp

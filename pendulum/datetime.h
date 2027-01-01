@@ -57,9 +57,16 @@ class DateTime {
     DateTime(int y, int m, int d, const std::string& tz = "UTC") : DateTime(y, m, d, 0, 0, 0, tz) {}
 
     DateTime(int y, int m, int d, int hh, int mm = 0, int ss = 0, const std::string& tz = "UTC")
-            : cs_(valid_civil_second(y, m, d, hh, mm, ss)), tz_(internal::timezone(tz)) {}
+            : DateTime(valid_civil_second(y, m, d, hh, mm, ss), internal::timezone(tz)) {}
 
-    DateTime(const cctz::civil_second& cs, const cctz::time_zone& tz) : cs_(cs), tz_(tz) {}
+    // When a clock change skips or repeats the local time, the offset before the change applies:
+    // a skipped time moves forward by the length of the gap, and a repeated time is the earlier
+    // one.
+    DateTime(const cctz::civil_second& cs, const cctz::time_zone& tz)
+            : DateTime(tz.lookup(cs).pre, tz) {}
+
+    DateTime(const cctz::time_point<cctz::seconds>& tp, const cctz::time_zone& tz)
+            : tp_(tp), cs_(cctz::convert(tp, tz)), tz_(tz) {}
 
     DateTime(const DateTime&) = default;
     DateTime(DateTime&&) = default;
@@ -86,7 +93,7 @@ class DateTime {
     int week_of_month() const { return date().week_of_month(); }
 
     bool is_leap_year() const { return date().is_leap_year(); }
-    bool is_dst() const { return tz_.lookup(cctz::convert(cs_, tz_)).is_dst; }
+    bool is_dst() const { return tz_.lookup(tp_).is_dst; }
     bool is_local() const { return tz_ == cctz::local_time_zone(); }
     bool is_utc() const { return tz_ == cctz::utc_time_zone(); }
 
@@ -100,17 +107,14 @@ class DateTime {
         return name;
     }
 
-    int offset() const { return tz_.lookup(cctz::convert(cs_, tz_)).offset; }
+    int offset() const { return tz_.lookup(tp_).offset; }
 
     double offset_hours() const {
         using namespace internal;
         return static_cast<double>(offset()) / kSecondsPerMinute / kMinutesPerHour;
     }
 
-    time_t timestamp() const {
-        const auto& tp = cctz::convert(cs_, tz_);
-        return std::chrono::system_clock::to_time_t(tp);
-    }
+    time_t timestamp() const { return static_cast<time_t>(tp_.time_since_epoch().count()); }
 
     time_t mktime(std::tm* tm) const {
         assert(tm != nullptr);
@@ -163,13 +167,14 @@ class DateTime {
     DateTime second(int ss) const { return at(hour(), minute(), ss); }
 
     DateTime on(int y, int m, int d) const {
-        return DateTime(valid_civil_second(y, m, d, hour(), minute(), second()), tz_);
+        return with_local(valid_civil_second(y, m, d, hour(), minute(), second()));
     }
 
     DateTime at(int hh, int mm, int ss, Overflow overflow = Overflow::kReject) const {
         const int days = (overflow == Overflow::kAllow && hh >= 24) ? hh / 24 : 0;
-        const auto& cs = valid_civil_second(year(), month(), day(), hh - days * 24, mm, ss);
-        return DateTime(cs, tz_).add_days(days);
+        const auto& ymd = date().add_days(days);
+        return with_local(
+                valid_civil_second(ymd.year(), ymd.month(), ymd.day(), hh - days * 24, mm, ss));
     }
 
     DateTime timezone(const std::string& name) const {
@@ -195,10 +200,7 @@ class DateTime {
     std::string to_datetime_string() const { return format("%Y-%m-%d %H:%M:%S"); }
     std::string to_iso8601_string() const { return format("%Y-%m-%dT%H:%M:%S%Ez"); }
 
-    std::string format(const std::string& fmt) const {
-        const auto tp = cctz::convert(cs_, tz_);
-        return cctz::format(fmt, tp, tz_);
-    }
+    std::string format(const std::string& fmt) const { return cctz::format(fmt, tp_, tz_); }
 
     //
     // Additions and Subtractions
@@ -220,10 +222,9 @@ class DateTime {
     }
 
     DateTime add_time(int hh, int mm, int ss) const {
-        const auto& cs = cctz::civil_second(year(), month(), day(), hour() + hh, minute() + mm,
-                                            second() + ss);
-
-        return DateTime(cs, tz_);
+        const auto elapsed =
+                std::chrono::hours(hh) + std::chrono::minutes(mm) + std::chrono::seconds(ss);
+        return DateTime(tp_ + elapsed, tz_);
     }
 
     DateTime subtract_years(int y) const { return add_date(-y, 0, 0); }
@@ -244,27 +245,13 @@ class DateTime {
     DateTime next(bool keep_time = false) const { return next(day_of_week(), keep_time); }
 
     DateTime next(Weekday weekday, bool keep_time = false) const {
-        const auto cs = DateTime(date().next(weekday)).instance();
-        auto dt = DateTime(cs, tz_);
-
-        if (keep_time) {
-            dt = dt.at(hour(), minute(), second());
-        }
-
-        return dt;
+        return at_date(date().next(weekday), keep_time);
     }
 
     DateTime previous(bool keep_time = false) const { return previous(day_of_week(), keep_time); }
 
     DateTime previous(Weekday weekday, bool keep_time = false) const {
-        const auto cs = DateTime(date().previous(weekday)).instance();
-        auto dt = DateTime(cs, tz_);
-
-        if (keep_time) {
-            dt = dt.at(hour(), minute(), second());
-        }
-
-        return dt;
+        return at_date(date().previous(weekday), keep_time);
     }
 
     DateTime start_of(const std::string& unit) const {
@@ -312,28 +299,16 @@ class DateTime {
     }
 
     DateTime in_timezone(const std::string& name) const {
-        const auto& tp = cctz::convert(cs_, tz_);
-        const auto& tz = internal::timezone(name);
-        const auto& cs = cctz::convert(tp, tz);
-
-        return DateTime(cs, tz);
+        return DateTime(tp_, internal::timezone(name));
     }
 
     DateTime in_offset(int seconds) const {
-        const auto& tp = cctz::convert(cs_, tz_);
-        const auto& tz = internal::timezone(std::chrono::seconds(seconds));
-        const auto& cs = cctz::convert(tp, tz);
-
-        return DateTime(cs, tz);
+        return DateTime(tp_, internal::timezone(std::chrono::seconds(seconds)));
     }
 
     DateTime in_offset_hours(int hours, int minutes = 0) const {
-        const auto& tp = cctz::convert(cs_, tz_);
         const auto s = std::chrono::hours(hours) + std::chrono::minutes(minutes);
-        const auto& tz = internal::timezone(s);
-        const auto& cs = cctz::convert(tp, tz);
-
-        return DateTime(cs, tz);
+        return DateTime(tp_, internal::timezone(s));
     }
 
     //
@@ -344,8 +319,7 @@ class DateTime {
     const cctz::civil_second& instance() const { return cs_; }
 
     void instance(const cctz::civil_second& cs, const cctz::time_zone& tz) {
-        cs_ = cs;
-        tz_ = tz;
+        *this = DateTime(cs, tz);
     }
 
    private:
@@ -364,11 +338,24 @@ class DateTime {
         return cs;
     }
 
+    DateTime at_date(const Date& date, bool keep_time) const {
+        const cctz::civil_day& ymd = date.instance();
+        const auto seconds = keep_time ? cs_ - cctz::civil_second(cctz::civil_day(cs_)) : 0;
+        return DateTime(cctz::civil_second(ymd) + seconds, tz_);
+    }
+
+    // Keep the current offset if the new local time has it, so that changing a field of the later
+    // one of repeated times does not move to the earlier one.
+    DateTime with_local(const cctz::civil_second& cs) const {
+        const DateTime same_offset(tp_ + std::chrono::seconds(cs - cs_), tz_);
+        return same_offset.cs_ == cs ? same_offset : DateTime(cs, tz_);
+    }
+
     DateTime start_of_year() const { return on(year(), 1, 1).at(0, 0, 0); }
     DateTime start_of_month() const { return on(year(), month(), 1).at(0, 0, 0); }
     DateTime start_of_day() const { return at(0, 0, 0); }
-    DateTime start_of_hour() const { return at(hour(), 0, 0); }
-    DateTime start_of_minute() const { return at(hour(), minute(), 0); }
+    DateTime start_of_hour() const { return subtract_time(0, minute(), second()); }
+    DateTime start_of_minute() const { return subtract_seconds(second()); }
 
     DateTime start_of_week() const {
         const auto wday = internal::week_starts_at();
@@ -383,14 +370,15 @@ class DateTime {
     DateTime end_of_year() const { return on(year(), 12, 31).at(23, 59, 59); }
     DateTime end_of_month() const { return day(date().days_in_month()).at(23, 59, 59); }
     DateTime end_of_day() const { return at(23, 59, 59); }
-    DateTime end_of_hour() const { return at(hour(), 59, 59); }
-    DateTime end_of_minute() const { return at(hour(), minute(), 59); }
+    DateTime end_of_hour() const { return start_of_hour().add_time(0, 59, 59); }
+    DateTime end_of_minute() const { return start_of_minute().add_seconds(59); }
 
     DateTime end_of_week() const {
         const auto weekday = internal::week_starts_at();
         return next(weekday).add_days(-1).at(23, 59, 59);
     }
 
+    cctz::time_point<cctz::seconds> tp_;
     cctz::civil_second cs_;
     cctz::time_zone tz_;
 };

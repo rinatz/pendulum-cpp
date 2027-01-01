@@ -91,9 +91,7 @@ inline DateTime from_format(const std::string& input, const std::string& fmt,
         throw UnsupportedFormat("input: " + input + " - format: " + fmt);
     }
 
-    const auto& cs = cctz::convert(tp, tz_);
-
-    return DateTime(cs, tz_);
+    return DateTime(tp, tz_);
 }
 
 inline DateTime parse(const std::string& input, const std::string& tz = "UTC") {
