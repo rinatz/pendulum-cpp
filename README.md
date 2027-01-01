@@ -293,6 +293,8 @@ pendulum::now();        // 2020-04-04T23:30:52+09:00
   by the clock change from the one of 1.x.
 - `Period::range()` adds years, months and days to the start. The months from 2020-01-31 are
   2020-02-29, 2020-03-31, and so on, not 2020-02-29, 2020-03-29.
+- `Period::in_seconds()`, `in_minutes()` and `in_hours()` return `std::int64_t` instead of `int`, which
+  overflowed for periods over 68 years.
 - `format()` and `from_format()` no longer support the extensions of cctz and the C library, such as
   `%E4Y`, `%E*S`, `%s`, `%k`, `%l` and `%P`. `format()` outputs them as they are.
 - Parsing rejects 60 seconds, weekdays that do not match the date, and years over 4 digits except

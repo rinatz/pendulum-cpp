@@ -23,6 +23,7 @@
 #ifndef PENDULUM_PERIOD_H_
 #define PENDULUM_PERIOD_H_
 
+#include <cstdint>
 #include <functional>
 #include <iterator>
 #include <string>
@@ -155,11 +156,11 @@ class Period {
 
     int in_weeks() const { return in_days() / 7; }
     int remaining_days() const { return in_days() % 7; }
-    int in_days() const { return in_hours() / 24; }
+    int in_days() const { return static_cast<int>(in_hours() / 24); }
 
-    int in_hours() const { return in_minutes() / 60; }
-    int in_minutes() const { return in_seconds() / 60; }
-    int in_seconds() const { return stop_.timestamp() - start_.timestamp(); }
+    std::int64_t in_hours() const { return in_minutes() / 60; }
+    std::int64_t in_minutes() const { return in_seconds() / 60; }
+    std::int64_t in_seconds() const { return (stop_.instance() - start_.instance()).count(); }
 
     bool contains(const DateTime& dt) const { return start_ <= dt && dt <= stop_; }
 

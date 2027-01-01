@@ -269,6 +269,18 @@ TEST(Period, InvertedPeriodCalculations) {
     EXPECT_EQ(-3, period.remaining_days());
 }
 
+TEST(Period, LongPeriod) {
+    const Period period(DateTime(1970, 1, 1), DateTime(2300, 1, 1));
+
+    EXPECT_THAT(period.in_seconds(), 10413792000);
+    EXPECT_THAT(period.in_minutes(), 173563200);
+    EXPECT_THAT(period.in_hours(), 2892720);
+    EXPECT_THAT(period.in_days(), 120530);
+    EXPECT_THAT(period.in_weeks(), 17218);
+
+    EXPECT_THAT(Period(period.stop(), period.start()).in_seconds(), -10413792000);
+}
+
 TEST(Period, RangeFromEndOfMonth) {
     std::vector<std::string> dates;
 
