@@ -54,13 +54,6 @@ class Date {
     }
 
     explicit Date(const cctz::civil_day& ymd) : ymd_(ymd) {}
-
-#ifdef PENDULUM_HAS_CHRONO_CALENDAR
-    explicit Date(const std::chrono::year_month_day& ymd)
-            : Date(static_cast<int>(ymd.year()), static_cast<unsigned>(ymd.month()),
-                   static_cast<unsigned>(ymd.day())) {}
-#endif  // PENDULUM_HAS_CHRONO_CALENDAR
-
     Date(const Date&) = default;
     Date(Date&&) = default;
 
@@ -76,12 +69,6 @@ class Date {
     int year() const { return ymd_.year(); }
     int month() const { return ymd_.month(); }
     int day() const { return ymd_.day(); }
-
-#ifdef PENDULUM_HAS_CHRONO_CALENDAR
-    std::chrono::year_month_day year_month_day() const {
-        return std::chrono::year(year()) / std::chrono::month(month()) / std::chrono::day(day());
-    }
-#endif  // PENDULUM_HAS_CHRONO_CALENDAR
 
     Weekday day_of_week() const {
         auto wday = static_cast<int>(cctz::get_weekday(ymd_));

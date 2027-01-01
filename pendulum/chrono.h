@@ -27,7 +27,6 @@
 #include <string>
 #include <type_traits>
 
-#include "pendulum/date.h"
 #include "pendulum/datetime.h"
 #include "pendulum/timezone.h"
 
@@ -47,71 +46,33 @@ DateTime from_time_point(const std::chrono::time_point<std::chrono::system_clock
 }
 
 //
-// Hours and shorter units: add elapsed time like add_hours()
+// Adding and subtracting std::chrono::hours and shorter units work like add_hours() and others.
 //
-
-inline DateTime operator+(const DateTime& dt, std::chrono::seconds duration) {
-    return DateTime(dt.time_point() + duration, dt.timezone());
-}
-
-inline DateTime operator-(const DateTime& dt, std::chrono::seconds duration) {
-    return dt + (-duration);
-}
-
-//
-// Calendar units: work like add_days(), add_months() and add_years()
-//
-// Without these, std::chrono::months(1) would be converted to 2629746 seconds.
+// Longer units do not compile. Days and months do not have a fixed length in the local time, so use
+// add_days() and others for them.
 //
 
 namespace internal {
 
-// The periods of std::chrono::days, weeks, months and years of C++20
-using Days = std::ratio<86400>;
-using Weeks = std::ratio<604800>;
-using Months = std::ratio<2629746>;
-using Years = std::ratio<31556952>;
-
-template <typename T, typename Rep>
-using EnableIfCalendar = typename std::enable_if<(std::is_same<T, Date>::value ||
-                                                  std::is_same<T, DateTime>::value) &&
-                                                         std::is_integral<Rep>::value,
-                                                 T>::type;
+template <typename Rep, typename Period>
+using EnableIfTimeUnit =
+        typename std::enable_if<std::ratio_less_equal<Period, std::chrono::hours::period>::value &&
+                                        std::is_convertible<std::chrono::duration<Rep, Period>,
+                                                            std::chrono::seconds>::value,
+                                DateTime>::type;
 
 }  // namespace internal
 
-template <typename T, typename Rep>
-internal::EnableIfCalendar<T, Rep> operator+(const T& t,
-                                             std::chrono::duration<Rep, internal::Days> days) {
-    return t.add_days(static_cast<int>(days.count()));
+template <typename Rep, typename Period>
+internal::EnableIfTimeUnit<Rep, Period> operator+(
+        const DateTime& dt, const std::chrono::duration<Rep, Period>& duration) {
+    return DateTime(dt.time_point() + std::chrono::seconds(duration), dt.timezone());
 }
 
-template <typename T, typename Rep>
-internal::EnableIfCalendar<T, Rep> operator+(const T& t,
-                                             std::chrono::duration<Rep, internal::Weeks> weeks) {
-    return t.add_days(static_cast<int>(weeks.count() * 7));
-}
-
-template <typename T, typename Rep>
-internal::EnableIfCalendar<T, Rep> operator+(const T& t,
-                                             std::chrono::duration<Rep, internal::Months> months) {
-    return t.add_months(static_cast<int>(months.count()));
-}
-
-template <typename T, typename Rep>
-internal::EnableIfCalendar<T, Rep> operator+(const T& t,
-                                             std::chrono::duration<Rep, internal::Years> years) {
-    return t.add_years(static_cast<int>(years.count()));
-}
-
-template <typename T, typename Rep, typename Period,
-          typename = typename std::enable_if<std::is_same<Period, internal::Days>::value ||
-                                             std::is_same<Period, internal::Weeks>::value ||
-                                             std::is_same<Period, internal::Months>::value ||
-                                             std::is_same<Period, internal::Years>::value>::type>
-internal::EnableIfCalendar<T, Rep> operator-(const T& t,
-                                             std::chrono::duration<Rep, Period> duration) {
-    return t + (-duration);
+template <typename Rep, typename Period>
+internal::EnableIfTimeUnit<Rep, Period> operator-(
+        const DateTime& dt, const std::chrono::duration<Rep, Period>& duration) {
+    return DateTime(dt.time_point() - std::chrono::seconds(duration), dt.timezone());
 }
 
 }  // namespace pendulum

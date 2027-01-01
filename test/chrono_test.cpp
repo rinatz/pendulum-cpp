@@ -36,12 +36,6 @@ using std::chrono::minutes;
 using std::chrono::seconds;
 using std::chrono::system_clock;
 
-// The same type as std::chrono::days and others of C++20
-using Days = std::chrono::duration<int, std::ratio<86400>>;
-using Weeks = std::chrono::duration<int, std::ratio<604800>>;
-using Months = std::chrono::duration<int, std::ratio<2629746>>;
-using Years = std::chrono::duration<int, std::ratio<31556952>>;
-
 template <typename T, typename Duration, typename = void>
 struct IsAddable : std::false_type {};
 
@@ -83,23 +77,9 @@ TEST(Chrono, AddElapsedTime) {
 
     // Fractions of a second would be lost
     EXPECT_FALSE((IsAddable<DateTime, milliseconds>::value));
-}
 
-TEST(Chrono, AddCalendarUnits) {
-    const Date date(2020, 1, 31);
-
-    EXPECT_THAT(date + Days(1), Date(2020, 2, 1));
-    EXPECT_THAT(date - Weeks(1), Date(2020, 1, 24));
-    EXPECT_THAT(date + Months(1), Date(2020, 2, 29));
-    EXPECT_THAT(date - Years(1), Date(2019, 1, 31));
-
-    const DateTime dt(2017, 3, 25, 12, 0, 0, "Europe/Paris");
-
-    EXPECT_THAT((dt + Days(1)).to_iso8601_string(), "2017-03-26T12:00:00+02:00");
-    EXPECT_THAT((dt + hours(24)).to_iso8601_string(), "2017-03-26T13:00:00+02:00");
-    EXPECT_THAT((dt + Weeks(1)).to_iso8601_string(), "2017-04-01T12:00:00+02:00");
-    EXPECT_THAT((dt + Months(1)).to_iso8601_string(), "2017-04-25T12:00:00+02:00");
-    EXPECT_THAT((dt - Years(1)).to_iso8601_string(), "2016-03-25T12:00:00+01:00");
+    // The same type as std::chrono::days of C++20, whose length depends on the time zone
+    EXPECT_FALSE((IsAddable<DateTime, std::chrono::duration<int, std::ratio<86400>>>::value));
 }
 
 TEST(Chrono, PeriodDuration) {
@@ -109,29 +89,5 @@ TEST(Chrono, PeriodDuration) {
     EXPECT_THAT(period(dt.add_hours(2), dt).duration(), hours(-2));
     EXPECT_THAT(period(dt, DateTime(2300, 1, 1)).duration(), seconds(10413792000));
 }
-
-#ifdef PENDULUM_HAS_CHRONO_CALENDAR
-TEST(Chrono, YearMonthDay) {
-    using namespace std::literals;
-
-    EXPECT_THAT(Date(2020y / 5 / 31), Date(2020, 5, 31));
-    EXPECT_THAT(Date(std::chrono::sys_days(2020y / 5 / 31)), Date(2020, 5, 31));
-    EXPECT_THAT(Date(2020y / 2 / std::chrono::last), Date(2020, 2, 29));
-    EXPECT_THROW(Date(2020y / 6 / 31), InvalidDateTime);
-
-    EXPECT_TRUE(Date(2020, 5, 31).year_month_day() == 2020y / 5 / 31);
-}
-
-TEST(Chrono, StandardCalendarDurations) {
-    using namespace std::literals;
-
-    EXPECT_THAT(Date(2020, 1, 31) + std::chrono::months(1), Date(2020, 2, 29));
-    EXPECT_THAT(DateTime(2020, 1, 31) + std::chrono::days(1), DateTime(2020, 2, 1));
-    EXPECT_THAT(DateTime(2020, 1, 31) - std::chrono::weeks(1), DateTime(2020, 1, 24));
-    EXPECT_THAT(DateTime(2020, 1, 31) + std::chrono::years(1), DateTime(2021, 1, 31));
-
-    EXPECT_THAT(from_time_point(std::chrono::sys_days(2020y / 1 / 31)), DateTime(2020, 1, 31));
-}
-#endif  // PENDULUM_HAS_CHRONO_CALENDAR
 
 }  // namespace pendulum
