@@ -23,6 +23,6 @@
 #ifndef PENDULUM_VERSION_H_
 #define PENDULUM_VERSION_H_
 
-#define PENDULUM_VERSION "1.1.0"
+#define PENDULUM_VERSION "2.0.0"
 
 #endif  // PENDULUM_VERSION_H_
