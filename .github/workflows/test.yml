@@ -41,6 +41,11 @@ jobs:
           pip install "conan>=2,<3"
           conan profile detect
 
+      # Ubuntu keeps old time zone names, such as MST, in a separate package
+      - name: Install the old time zone names
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y tzdata-legacy
+
       # Windows has no time zone database that cctz can read
       - name: Install the time zone database
         if: runner.os == 'Windows'
