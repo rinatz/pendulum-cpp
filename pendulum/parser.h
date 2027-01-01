@@ -42,6 +42,34 @@ inline bool is_digit(const std::string& input) {
     return std::all_of(input.begin(), input.end(), [](unsigned char c) { return std::isdigit(c); });
 }
 
+// Expands %F, %R and %T, because cctz does not parse them by itself and std::get_time(), which it
+// uses on Windows, rejects %F and misreads %R.
+inline std::string expand_format(const std::string& fmt) {
+    std::string expanded;
+
+    for (size_t i = 0; i < fmt.size(); ++i) {
+        if (fmt[i] != '%' || i + 1 == fmt.size()) {
+            expanded += fmt[i];
+            continue;
+        }
+
+        const char spec = fmt[++i];
+
+        if (spec == 'F') {
+            expanded += "%Y-%m-%d";
+        } else if (spec == 'R') {
+            expanded += "%H:%M";
+        } else if (spec == 'T') {
+            expanded += "%H:%M:%S";
+        } else {
+            expanded += '%';
+            expanded += spec;
+        }
+    }
+
+    return expanded;
+}
+
 inline DateTime from_ymd(const std::string& input, const std::string& tz = "UTC") {
     if (input.size() < 5) {
         throw UnsupportedFormat("input: " + input + " - format: %Y%m%d");
@@ -79,7 +107,7 @@ inline DateTime from_ymd(const std::string& input, const std::string& tz = "UTC"
 inline optional<DateTime> parse_overflowed_hour(const std::string& input, const std::string& fmt,
                                                 const cctz::time_zone& tz) {
     const auto& utc = cctz::utc_time_zone();
-    const auto& utc_plus_1 = cctz::fixed_time_zone(std::chrono::hours(1));
+    const auto utc_plus_1 = cctz::fixed_time_zone(std::chrono::hours(1));
     const bool has_offset_format = fmt.find('z') != std::string::npos;
 
     for (size_t i = 0; i + 2 <= input.size(); ++i) {
@@ -122,10 +150,11 @@ inline DateTime from_format(const std::string& input, const std::string& fmt,
         return internal::from_ymd(input, tz);
     }
 
-    const auto ok = cctz::parse(fmt, input, tz_, &tp);
+    const auto& expanded = internal::expand_format(fmt);
+    const auto ok = cctz::parse(expanded, input, tz_, &tp);
 
     if (!ok && overflow == Overflow(true)) {
-        const auto& dt = internal::parse_overflowed_hour(input, fmt, tz_);
+        const auto& dt = internal::parse_overflowed_hour(input, expanded, tz_);
 
         if (dt) {
             return *dt;

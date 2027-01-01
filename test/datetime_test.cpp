@@ -257,13 +257,32 @@ TEST(DateTime, Timezone) {
 TEST(DateTime, LocalTimezone) {
     DateTime dt(2020, 4, 3, 15, 0, 0, "local");
 
-    EXPECT_EQ("local", dt.timezone_name());
+    // The name depends on the OS. The Localtime test checks that it is the time zone of the OS.
+    EXPECT_TRUE(dt.is_local());
+}
+
+// Runs only on Windows without TZDIR
+TEST(DateTime, NoTimezoneDatabase) {
+    if (internal::has_timezone_database()) {
+        GTEST_SKIP() << "The time zone database exists";
+    }
+
+    EXPECT_THROW(now(), InvalidTimezone);
+    EXPECT_THROW(today(), InvalidTimezone);
+    EXPECT_THROW(local(2020, 4, 3), InvalidTimezone);
+    EXPECT_THROW(DateTime(2020, 4, 3, "Asia/Tokyo"), InvalidTimezone);
+
+    EXPECT_TRUE(now("UTC").is_utc());
+    EXPECT_TRUE(DateTime(2020, 4, 3).is_past());
 }
 
 TEST(DateTime, Localtime) {
     time_t timestamp = std::time(nullptr);
     const auto* want = std::localtime(&timestamp);
     const auto& dt = from_localtime(*want);
+
+    // Fails if "local" is not the time zone of the OS
+    EXPECT_THAT(dt.timestamp(), timestamp);
 
     std::tm got{};
 

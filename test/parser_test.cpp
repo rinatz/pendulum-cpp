@@ -162,6 +162,14 @@ TEST(Parser, Overflow) {
                 "2017-03-27T02:30:00+02:00");
 }
 
+TEST(Parser, ShorthandFormat) {
+    EXPECT_THAT(from_format("2027-01-02 03:04:05", "%F %T"), DateTime(2027, 1, 2, 3, 4, 5));
+    EXPECT_THAT(from_format("2027-01-02 03:04", "%F %R"), DateTime(2027, 1, 2, 3, 4, 0));
+    EXPECT_THAT(from_format("%F 2027-01-02", "%%F %F"), DateTime(2027, 1, 2));
+    EXPECT_THROW(from_format("2027-01-02 25:30", "%F %R"), PendulumException);
+    EXPECT_THROW(from_format("2027-02-30", "%F"), PendulumException);
+}
+
 TEST(Parser, InvalidDateTimeWithFormat) {
     EXPECT_THROW(from_format("2023-02-30", "%Y-%m-%d"), PendulumException);
     EXPECT_THROW(from_format("2023-13-01", "%Y-%m-%d"), PendulumException);
