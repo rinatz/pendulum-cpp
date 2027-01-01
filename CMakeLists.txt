@@ -32,22 +32,24 @@ target_compile_features(
     cxx_std_11
 )
 
-target_include_directories(
-    ${TEST_EXECUTABLE_NAME}
-    PUBLIC
-    ${CMAKE_SOURCE_DIR}
-)
-
 if(MSVC)
+    target_include_directories(
+        ${TEST_EXECUTABLE_NAME}
+        PUBLIC
+        ${CMAKE_SOURCE_DIR}
+    )
     target_compile_options(
         ${TEST_EXECUTABLE_NAME}
         PUBLIC
         /W4
     )
 else()
+    # Not -I, because the standard header <version> would find the VERSION file on macOS, where file
+    # names are case-insensitive
     target_compile_options(
         ${TEST_EXECUTABLE_NAME}
         PUBLIC
+        -iquote ${CMAKE_SOURCE_DIR}
         -Wall
         -Wextra
         -Werror
