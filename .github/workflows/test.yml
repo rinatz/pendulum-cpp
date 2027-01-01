@@ -1,0 +1,59 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest C++ standard that each compiler supports
+        include:
+          - name: Linux (GCC, C++11)
+            os: ubuntu-latest
+            cppstd: 11
+          - name: macOS (Apple Clang, C++11)
+            os: macos-latest
+            cppstd: 11
+          - name: Windows (MSVC, C++14)
+            os: windows-latest
+            cppstd: 14
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Install Conan
+        run: |
+          pip install "conan>=2,<3"
+          conan profile detect
+
+      # Windows has no time zone database that cctz can read
+      - name: Install the time zone database
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          pip install tzdata
+          python -c "import os, tzdata; print('TZDIR=' + os.path.join(os.path.dirname(tzdata.__file__), 'zoneinfo'))" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: conan install . -s compiler.cppstd=${{ matrix.cppstd }} --build=missing
+
+      - name: Build
+        run: conan build . -s compiler.cppstd=${{ matrix.cppstd }}
+
+      - name: Test
+        run: ctest --preset conan-release --output-on-failure

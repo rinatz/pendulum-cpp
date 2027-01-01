@@ -14,6 +14,7 @@ configure_file(version.h.in ${PROJECT_SOURCE_DIR}/pendulum/version.h)
 find_package(cctz REQUIRED)
 find_package(tl-optional REQUIRED)
 find_package(GTest REQUIRED)
+find_package(Threads REQUIRED)
 
 #
 # Test settings
@@ -37,22 +38,30 @@ target_include_directories(
     ${CMAKE_SOURCE_DIR}
 )
 
-target_compile_options(
-    ${TEST_EXECUTABLE_NAME}
-    PUBLIC
-    -Wall
-    -Wextra
-    -Werror
-    -Wno-error=missing-field-initializers
-)
+if(MSVC)
+    target_compile_options(
+        ${TEST_EXECUTABLE_NAME}
+        PUBLIC
+        /W4
+    )
+else()
+    target_compile_options(
+        ${TEST_EXECUTABLE_NAME}
+        PUBLIC
+        -Wall
+        -Wextra
+        -Werror
+        -Wno-error=missing-field-initializers
+    )
+endif()
 
 target_link_libraries(
     ${TEST_EXECUTABLE_NAME}
     cctz::cctz
     tl::optional
     gtest::gtest
-    dl
-    pthread
+    ${CMAKE_DL_LIBS}
+    Threads::Threads
 )
 
 #
