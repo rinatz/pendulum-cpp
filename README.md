@@ -333,6 +333,27 @@ take a variable too, such as `pendulum::KeepTime(flag)`.
 
 The 1.x forms no longer compile. Leaving a flag out still means `false`.
 
+### Daylight saving time
+
+These results change only around clock changes. The examples are in `Europe/Paris`.
+
+| Code | 1.x | 2.0 |
+| --- | --- | --- |
+| `datetime(2017, 3, 26, 2, 30, 0, tz)`, a skipped time | 03:00+02:00 | 03:30+02:00 |
+| `datetime(2017, 3, 26, 1, 0, 0, tz).add_hours(2)` | 03:00+02:00 | 04:00+02:00 |
+| `datetime(2017, 3, 25, 12, 0, 0, tz).add_hours(24)` | 12:00 the next day | 13:00 the next day |
+| `from_timestamp(1509240600, tz)`, the later of repeated times | 02:30+02:00 | 02:30+01:00 |
+
+`add_hours()`, `add_minutes()` and `add_seconds()` now add elapsed time. Use `add_days(1)` to get the
+same local time on the next day.
+
+### Period
+
+- `in_hours()`, `in_minutes()` and `in_seconds()` return `std::int64_t` instead of `int`.
+- `range("months")` and `range("years")` count from the start, so a range from January 31 gives
+  February 29, March 31 and April 30 in 2020. In 1.x, it gave February 29, March 29 and April 29.
+- `DateTimeIterator::Add` takes `(const DateTime&, int)` instead of `(const DateTime*)`.
+
 ## How to develop
 
 ### Project structure
