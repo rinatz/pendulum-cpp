@@ -23,6 +23,7 @@
 #ifndef PENDULUM_DATE_H_
 #define PENDULUM_DATE_H_
 
+#include <chrono>
 #include <functional>
 #include <string>
 
@@ -31,6 +32,7 @@
 
 #include "pendulum/constants.h"
 #include "pendulum/exceptions.h"
+#include "pendulum/timezone.h"
 
 namespace pendulum {
 
@@ -54,6 +56,13 @@ class Date {
     }
 
     explicit Date(const cctz::civil_day& ymd) : ymd_(ymd) {}
+
+    // The date of the time point in the time zone
+    template <typename Duration>
+    explicit Date(const std::chrono::time_point<std::chrono::system_clock, Duration>& tp,
+                  const std::string& tz = "UTC")
+            : ymd_(cctz::convert(tp, internal::timezone(tz))) {}
+
     Date(const Date&) = default;
     Date(Date&&) = default;
 
@@ -69,6 +78,13 @@ class Date {
     int year() const { return ymd_.year(); }
     int month() const { return ymd_.month(); }
     int day() const { return ymd_.day(); }
+
+    // The start of the day in the time zone.
+    // Converts implicitly to std::chrono::system_clock::time_point.
+    std::chrono::time_point<std::chrono::system_clock, std::chrono::seconds> time_point(
+            const std::string& tz = "UTC") const {
+        return internal::timezone(tz).lookup(cctz::civil_second(ymd_)).pre;
+    }
 
     Weekday day_of_week() const {
         auto wday = static_cast<int>(cctz::get_weekday(ymd_));

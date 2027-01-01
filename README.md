@@ -95,21 +95,21 @@ dt.mkgmtime(&gmtime);
 ```cpp
 using namespace std::chrono;
 
-// 2020-04-03T21:54:13+09:00
-const auto& dt = pendulum::from_time_point(system_clock::now(), "Asia/Tokyo");
+const auto& now = system_clock::now();
 
-// Converts to std::chrono::time_point
+// From std::chrono::time_point
+pendulum::DateTime dt(now, "Asia/Tokyo");   // 2020-04-03T21:54:13+09:00
+pendulum::Date date(now, "Asia/Tokyo");     // 2020-04-03
+
+// To std::chrono::time_point
 system_clock::time_point tp = dt.time_point();
+tp = date.time_point("Asia/Tokyo");         // 2020-04-03T00:00:00+09:00
 
-// Durations
-dt + hours(2);      // 2020-04-03T23:54:13+09:00
-dt - minutes(30);   // 2020-04-03T21:24:13+09:00
-
-// Converts a period to std::chrono::seconds
-pendulum::period(dt, dt + hours(2)).duration();     // 7200s
+// From a period to std::chrono::seconds
+pendulum::period(dt, dt.add_hours(2)).duration();   // 7200s
 ```
 
-Use `add_days()`, `add_months()` and so on to add longer units than hours.
+The time zone is UTC if omitted.
 
 ### Attributes
 

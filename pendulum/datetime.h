@@ -65,6 +65,12 @@ class DateTime {
     DateTime(const cctz::civil_second& cs, const cctz::time_zone& tz)
             : DateTime(tz.lookup(cs).pre, tz) {}
 
+    // Fractions of a second are rounded down
+    template <typename Duration>
+    explicit DateTime(const std::chrono::time_point<std::chrono::system_clock, Duration>& tp,
+                      const std::string& tz = "UTC")
+            : DateTime(internal::floor_seconds(tp), internal::timezone(tz)) {}
+
     DateTime(const cctz::time_point<cctz::seconds>& tp, const cctz::time_zone& tz)
             : tp_(tp), cs_(cctz::convert(tp, tz)), tz_(tz) {}
 
@@ -114,7 +120,7 @@ class DateTime {
         return static_cast<double>(offset()) / kSecondsPerMinute / kMinutesPerHour;
     }
 
-    // Converts implicitly to std::chrono::system_clock::time_point
+    // Converts implicitly to std::chrono::system_clock::time_point.
     std::chrono::time_point<std::chrono::system_clock, std::chrono::seconds> time_point() const {
         return tp_;
     }

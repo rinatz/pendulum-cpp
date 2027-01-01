@@ -52,6 +52,13 @@ inline cctz::time_zone timezone(const std::string& name) {
     return tz;
 }
 
+template <typename Duration>
+std::chrono::time_point<std::chrono::system_clock, std::chrono::seconds> floor_seconds(
+        const std::chrono::time_point<std::chrono::system_clock, Duration>& tp) {
+    const auto seconds = std::chrono::time_point_cast<std::chrono::seconds>(tp);
+    return seconds > tp ? seconds - std::chrono::seconds(1) : seconds;
+}
+
 inline cctz::time_zone timezone(std::chrono::seconds offset) {
     return cctz::fixed_time_zone(offset);
 }
