@@ -139,24 +139,24 @@ pendulum::datetime(2020, 6, 31);            // throws InvalidDateTime
 pendulum::datetime(2020, 5, 31).month(6);   // throws InvalidDateTime
 ```
 
-Pass `pendulum::Overflow::kAllow` to `at()` to accept hours past the end of the day, such as 25:30 in
+Pass `pendulum::Overflow(true)` to `at()` to accept hours past the end of the day, such as 25:30 in
 a train timetable. Minutes and seconds must still be valid.
 
 ```cpp
 const auto& dt = pendulum::datetime(2020, 4, 3);
 
-dt.at(25, 30, 0);                                   // throws InvalidDateTime
-dt.at(25, 30, 0, pendulum::Overflow::kAllow);       // 2020-04-04T01:30:00+00:00
+dt.at(25, 30, 0);                            // throws InvalidDateTime
+dt.at(25, 30, 0, pendulum::Overflow(true));  // 2020-04-04T01:30:00+00:00
 ```
 
 `parse()` and `from_format()` accept it too.
 
 ```cpp
 // 2027-01-02T01:30:00+09:00
-pendulum::parse("2027-01-01 25:30:00", "Asia/Tokyo", pendulum::Overflow::kAllow);
+pendulum::parse("2027-01-01 25:30:00", "Asia/Tokyo", pendulum::Overflow(true));
 
 // 2027-01-02T01:30:00+00:00
-pendulum::parse("2027-01-01 25:30:00", pendulum::Overflow::kAllow);
+pendulum::parse("2027-01-01 25:30:00", pendulum::Overflow(true));
 ```
 
 Adding or subtracting years and months is clamped to the end of the month instead.
@@ -242,13 +242,13 @@ dt.start_of("month");   // 2020-04-01 00:00:00
 dt.start_of("day");     // 2020-04-03 00:00:00
 dt.start_of("week");    // 2020-03-30 00:00:00 (Monday)
 
-dt.next(pendulum::kWednesday);  // 2020-04-08 00:00:00
-dt.next();                      // 2020-04-10 00:00:00
-dt.next(/* keep_time= */true);  // 2020-04-10 15:00:00
+dt.next(pendulum::kWednesday);      // 2020-04-08 00:00:00
+dt.next();                          // 2020-04-10 00:00:00
+dt.next(pendulum::KeepTime(true));  // 2020-04-10 15:00:00
 
-dt.previous(pendulum::kSunday);     // 2020-03-29 00:00:00
-dt.previous();                      // 2020-03-27 00:00:00
-dt.previous(/* keep_time= */true);  // 2020-03-27 15:00:00
+dt.previous(pendulum::kSunday);         // 2020-03-29 00:00:00
+dt.previous();                          // 2020-03-27 00:00:00
+dt.previous(pendulum::KeepTime(true));  // 2020-03-27 15:00:00
 ```
 
 It can change the start of week from Monday to Sunday (and other weekdays).
@@ -316,6 +316,22 @@ pendulum::test(cpp98, [&]() {
 });
 pendulum::now();        // 2020-04-04T23:30:52+09:00
 ```
+
+## Migrating from 1.x to 2.0
+
+### Flags
+
+Flags are now strong types for `bool`, so that the meaning is always written at the call site. They
+take a variable too, such as `pendulum::KeepTime(flag)`.
+
+| 1.x | 2.0 |
+| --- | --- |
+| `dt.at(25, 30, 0, pendulum::Overflow::kAllow)` | `dt.at(25, 30, 0, pendulum::Overflow(true))` |
+| `dt.at(25, 30, 0, pendulum::Overflow::kReject)` | `dt.at(25, 30, 0, pendulum::Overflow(false))` |
+| `dt.next(true)` | `dt.next(pendulum::KeepTime(true))` |
+| `dt.previous(pendulum::kMonday, true)` | `dt.previous(pendulum::kMonday, pendulum::KeepTime(true))` |
+
+The 1.x forms no longer compile. Leaving a flag out still means `false`.
 
 ## How to develop
 

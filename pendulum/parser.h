@@ -113,7 +113,7 @@ inline optional<DateTime> parse_overflowed_hour(const std::string& input, const 
 }  // namespace internal
 
 inline DateTime from_format(const std::string& input, const std::string& fmt,
-                            const std::string& tz = "UTC", Overflow overflow = Overflow::kReject) {
+                            const std::string& tz = "UTC", Overflow overflow = Overflow(false)) {
     const auto& tz_ = internal::timezone(tz);
     cctz::time_point<std::chrono::seconds> tp;
 
@@ -124,7 +124,7 @@ inline DateTime from_format(const std::string& input, const std::string& fmt,
 
     const auto ok = cctz::parse(fmt, input, tz_, &tp);
 
-    if (!ok && overflow == Overflow::kAllow) {
+    if (!ok && overflow == Overflow(true)) {
         const auto& dt = internal::parse_overflowed_hour(input, fmt, tz_);
 
         if (dt) {
@@ -144,7 +144,7 @@ inline DateTime from_format(const std::string& input, const std::string& fmt, Ov
 }
 
 inline DateTime parse(const std::string& input, const std::string& tz = "UTC",
-                      Overflow overflow = Overflow::kReject) {
+                      Overflow overflow = Overflow(false)) {
     static const std::string formats[] = {
             // ISO 8601 extended format
             "%E4Y-%m-%dT%H:%M:%S%Ez",

@@ -135,7 +135,7 @@ TEST(Parser, InvalidDateTime) {
 }
 
 TEST(Parser, Overflow) {
-    const auto allow = Overflow::kAllow;
+    const auto allow = Overflow(true);
     const DateTime want(2027, 1, 2, 1, 30, 0, "Asia/Tokyo");
 
     EXPECT_THROW(parse("2027-01-01 25:30:00", "Asia/Tokyo"), PendulumException);
