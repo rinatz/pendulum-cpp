@@ -90,6 +90,79 @@ TEST(DateTime, InvalidDateTime) {
     EXPECT_THROW(DateTime(2020, 1, 1, 0, 0, 60, "UTC"), InvalidDateTime);
 }
 
+TEST(DateTime, InvalidDateTimeFluentHelpers) {
+    const DateTime dt(2020, 5, 31, 15, 30, 10, "Asia/Tokyo");
+
+    EXPECT_THROW(dt.month(6), InvalidDateTime);
+    EXPECT_THROW(dt.day(32), InvalidDateTime);
+    EXPECT_THROW(dt.on(2021, 6, 31), InvalidDateTime);
+    EXPECT_THROW(DateTime(2020, 2, 29).year(2021), InvalidDateTime);
+    EXPECT_THROW(dt.hour(24), InvalidDateTime);
+    EXPECT_THROW(dt.minute(60), InvalidDateTime);
+    EXPECT_THROW(dt.second(-1), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 0, 0), InvalidDateTime);
+}
+
+TEST(DateTime, AtWithOverflow) {
+    const DateTime dt(2020, 12, 31, 9, 0, 0, "Asia/Tokyo");
+
+    EXPECT_THROW(dt.at(25, 30, 0), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 30, 0, Overflow::kReject), InvalidDateTime);
+
+    EXPECT_THAT(dt.at(23, 30, 0, Overflow::kAllow), dt.at(23, 30, 0));
+    EXPECT_THAT(dt.at(24, 0, 0, Overflow::kAllow), DateTime(2021, 1, 1, "Asia/Tokyo"));
+    EXPECT_THAT(dt.at(25, 30, 0, Overflow::kAllow), DateTime(2021, 1, 1, 1, 30, 0, "Asia/Tokyo"));
+    EXPECT_THAT(dt.at(49, 0, 0, Overflow::kAllow), DateTime(2021, 1, 2, 1, 0, 0, "Asia/Tokyo"));
+
+    // Only hours may overflow
+    EXPECT_THROW(dt.at(-1, 0, 0, Overflow::kAllow), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 60, 0, Overflow::kAllow), InvalidDateTime);
+    EXPECT_THROW(dt.at(25, 0, 60, Overflow::kAllow), InvalidDateTime);
+}
+
+TEST(DateTime, AddMonthsClampsToEndOfMonth) {
+    const DateTime dt(2020, 5, 31, 15, 30, 10, "Asia/Tokyo");
+
+    EXPECT_THAT(dt.add_months(1), DateTime(2020, 6, 30, 15, 30, 10, "Asia/Tokyo"));
+    EXPECT_THAT(dt.subtract_months(3), DateTime(2020, 2, 29, 15, 30, 10, "Asia/Tokyo"));
+    EXPECT_THAT(DateTime(2020, 2, 29).add_years(1), DateTime(2021, 2, 28));
+}
+
+TEST(DateTime, AddTimeCarriesOver) {
+    const DateTime dt(2020, 12, 31, 23, 59, 59);
+
+    EXPECT_THAT(dt.add_seconds(1), DateTime(2021, 1, 1));
+    EXPECT_THAT(dt.add_hours(25), DateTime(2021, 1, 2, 0, 59, 59));
+}
+
+TEST(DateTime, EndOfMonthForEveryMonth) {
+    const int days[] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+    for (int m = 1; m <= 12; ++m) {
+        EXPECT_THAT(DateTime(2020, m, 5).end_of("month"),
+                    DateTime(2020, m, days[m - 1], 23, 59, 59));
+    }
+}
+
+TEST(DateTime, FractionalOffsetHours) {
+    EXPECT_DOUBLE_EQ(DateTime(2020, 1, 1, "Asia/Kolkata").offset_hours(), 5.5);
+    EXPECT_DOUBLE_EQ(DateTime(2020, 1, 1, "America/St_Johns").offset_hours(), -3.5);
+}
+
+TEST(DateTime, TmFields) {
+    std::tm tm{};
+
+    DateTime(2020, 1, 1).mkgmtime(&tm);
+    EXPECT_THAT(tm.tm_yday, 0);
+
+    // tm holds UTC, so the DST flag of the original timezone must not leak
+    DateTime(2020, 7, 1, 12, 0, 0, "Europe/Paris").mkgmtime(&tm);
+    EXPECT_THAT(tm.tm_isdst, 0);
+
+    const DateTime dt(2020, 7, 1, 12, 0, 0, "Europe/Paris");
+    EXPECT_THAT(dt.mktime(&tm), dt.timestamp());
+}
+
 TEST(DateTime, InvalidTimezone) { EXPECT_THROW(DateTime(2020, 4, 3, "invalid"), InvalidTimezone); }
 
 TEST(DateTime, Attributes) {

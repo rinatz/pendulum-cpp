@@ -52,6 +52,23 @@ TEST(Date, InvalidDate) {
     EXPECT_THROW(Date(2020, 1, 0), InvalidDateTime);
 }
 
+TEST(Date, InvalidDateFluentHelpers) {
+    const Date date(2020, 5, 31);
+
+    EXPECT_THROW(date.month(6), InvalidDateTime);
+    EXPECT_THROW(date.day(32), InvalidDateTime);
+    EXPECT_THROW(date.on(2021, 6, 31), InvalidDateTime);
+    EXPECT_THROW(Date(2020, 2, 29).year(2021), InvalidDateTime);
+}
+
+TEST(Date, EndOfMonthForEveryMonth) {
+    const int days[] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+    for (int m = 1; m <= 12; ++m) {
+        EXPECT_THAT(Date(2020, m, 5).end_of("month"), Date(2020, m, days[m - 1]));
+    }
+}
+
 TEST(Date, Attributes) {
     Date date(2020, 4, 17);
 

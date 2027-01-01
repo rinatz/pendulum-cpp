@@ -56,20 +56,8 @@ class DateTime {
 
     DateTime(int y, int m, int d, const std::string& tz = "UTC") : DateTime(y, m, d, 0, 0, 0, tz) {}
 
-    DateTime(int y, int m, int d, int hh, int mm = 0, int ss = 0, const std::string& tz = "UTC") {
-        cctz::civil_second cs(y, m, d, hh, mm, ss);
-
-        if (cs.year() != y || cs.month() != m || cs.day() != d || cs.hour() != hh ||
-            cs.minute() != mm || cs.second() != ss) {
-            throw InvalidDateTime("Invalid datetime: " + std::to_string(y) + "-" +
-                                  std::to_string(m) + "-" + std::to_string(d) + " " +
-                                  std::to_string(hh) + ":" + std::to_string(mm) + ":" +
-                                  std::to_string(ss));
-        }
-
-        cs_ = cs;
-        tz_ = internal::timezone(tz);
-    }
+    DateTime(int y, int m, int d, int hh, int mm = 0, int ss = 0, const std::string& tz = "UTC")
+            : cs_(valid_civil_second(y, m, d, hh, mm, ss)), tz_(internal::timezone(tz)) {}
 
     DateTime(const cctz::civil_second& cs, const cctz::time_zone& tz) : cs_(cs), tz_(tz) {}
 
@@ -116,7 +104,7 @@ class DateTime {
 
     double offset_hours() const {
         using namespace internal;
-        return offset() / kSecondsPerMinute / kMinutesPerHour;
+        return static_cast<double>(offset()) / kSecondsPerMinute / kMinutesPerHour;
     }
 
     time_t timestamp() const {
@@ -135,8 +123,8 @@ class DateTime {
         tm->tm_mon = dt.month() - 1;
         tm->tm_year = dt.year() - 1900;
         tm->tm_wday = dt.day_of_week();
-        tm->tm_yday = dt.day_of_year();
-        tm->tm_isdst = is_dst() ? 1 : 0;
+        tm->tm_yday = dt.day_of_year() - 1;
+        tm->tm_isdst = dt.is_dst() ? 1 : 0;
 
         return std::mktime(tm);
     }
@@ -152,8 +140,8 @@ class DateTime {
         tm->tm_mon = dt.month() - 1;
         tm->tm_year = dt.year() - 1900;
         tm->tm_wday = dt.day_of_week();
-        tm->tm_yday = dt.day_of_year();
-        tm->tm_isdst = is_dst() ? 1 : 0;
+        tm->tm_yday = dt.day_of_year() - 1;
+        tm->tm_isdst = dt.is_dst() ? 1 : 0;
 
 #ifdef _DEFAULT_SOURCE
         tm->tm_gmtoff = 0;
@@ -175,13 +163,13 @@ class DateTime {
     DateTime second(int ss) const { return at(hour(), minute(), ss); }
 
     DateTime on(int y, int m, int d) const {
-        const auto& cs = cctz::civil_second(y, m, d, hour(), minute(), second());
-        return DateTime(cs, tz_);
+        return DateTime(valid_civil_second(y, m, d, hour(), minute(), second()), tz_);
     }
 
-    DateTime at(int hh, int mm, int ss) const {
-        const auto& cs = cctz::civil_second(year(), month(), day(), hh, mm, ss);
-        return DateTime(cs, tz_);
+    DateTime at(int hh, int mm, int ss, Overflow overflow = Overflow::kReject) const {
+        const int days = (overflow == Overflow::kAllow && hh >= 24) ? hh / 24 : 0;
+        const auto& cs = valid_civil_second(year(), month(), day(), hh - days * 24, mm, ss);
+        return DateTime(cs, tz_).add_days(days);
     }
 
     DateTime timezone(const std::string& name) const {
@@ -361,6 +349,21 @@ class DateTime {
     }
 
    private:
+    // cctz normalizes out-of-range fields (e.g. 6/31 -> 7/1), so reject them here.
+    static cctz::civil_second valid_civil_second(int y, int m, int d, int hh, int mm, int ss) {
+        const cctz::civil_second cs(y, m, d, hh, mm, ss);
+
+        if (cs.year() != y || cs.month() != m || cs.day() != d || cs.hour() != hh ||
+            cs.minute() != mm || cs.second() != ss) {
+            throw InvalidDateTime("Invalid datetime: " + std::to_string(y) + "-" +
+                                  std::to_string(m) + "-" + std::to_string(d) + " " +
+                                  std::to_string(hh) + ":" + std::to_string(mm) + ":" +
+                                  std::to_string(ss));
+        }
+
+        return cs;
+    }
+
     DateTime start_of_year() const { return on(year(), 1, 1).at(0, 0, 0); }
     DateTime start_of_month() const { return on(year(), month(), 1).at(0, 0, 0); }
     DateTime start_of_day() const { return at(0, 0, 0); }
@@ -378,7 +381,7 @@ class DateTime {
     }
 
     DateTime end_of_year() const { return on(year(), 12, 31).at(23, 59, 59); }
-    DateTime end_of_month() const { return on(year(), month() + 1, 1).add_days(-1).at(23, 59, 59); }
+    DateTime end_of_month() const { return day(date().days_in_month()).at(23, 59, 59); }
     DateTime end_of_day() const { return at(23, 59, 59); }
     DateTime end_of_hour() const { return at(hour(), 59, 59); }
     DateTime end_of_minute() const { return at(hour(), minute(), 59); }
