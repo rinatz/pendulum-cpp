@@ -79,7 +79,7 @@ inline DateTime from_ymd(const std::string& input, const std::string& tz = "UTC"
 inline optional<DateTime> parse_overflowed_hour(const std::string& input, const std::string& fmt,
                                                 const cctz::time_zone& tz) {
     const auto& utc = cctz::utc_time_zone();
-    const auto& utc_plus_1 = cctz::fixed_time_zone(std::chrono::hours(1));
+    const auto utc_plus_1 = cctz::fixed_time_zone(std::chrono::hours(1));
     const bool has_offset_format = fmt.find('z') != std::string::npos;
 
     for (size_t i = 0; i + 2 <= input.size(); ++i) {

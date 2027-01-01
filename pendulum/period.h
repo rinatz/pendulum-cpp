@@ -217,8 +217,10 @@ class Period {
 
    private:
     DateTimeIterator::Compare cmp() const {
-        return invert_ ? [](const DateTime& dt, const DateTime& stop) { return dt >= stop; }
-                       : [](const DateTime& dt, const DateTime& stop) { return dt <= stop; };
+        if (invert_) {
+            return [](const DateTime& dt, const DateTime& stop) { return dt >= stop; };
+        }
+        return [](const DateTime& dt, const DateTime& stop) { return dt <= stop; };
     }
 
     int sign() const { return invert_ ? -1 : 1; }
