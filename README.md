@@ -278,6 +278,25 @@ for (const auto& dt : period.range("days")) {
 }
 ```
 
+### Low-level API
+
+The underlying [cctz] objects are available when you need to use cctz directly.
+
+```cpp
+const auto& dt = pendulum::datetime(2020, 4, 3, 21, 54, 13, "Asia/Tokyo");
+
+const cctz::civil_second& cs = dt.instance();       // 2020-04-03T21:54:13
+const cctz::time_zone& tz = dt.timezone();          // Asia/Tokyo
+const cctz::civil_day ymd = dt.date().instance();   // 2020-04-03
+
+// From cctz objects
+pendulum::DateTime(cs, tz);
+pendulum::Date(ymd);
+```
+
+These functions depend on the types of cctz, so they may change incompatibly in a future release.
+Use them only if you can accept that.
+
 ### Testing
 
 ```cpp

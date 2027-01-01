@@ -204,7 +204,9 @@ class Date {
     }
 
     //
-    // Internals
+    // Low-level API
+    //
+    // Exposes the types of cctz. It may change incompatibly if the underlying library changes.
     //
 
     void instance(const cctz::civil_day& ymd) { ymd_ = ymd; }
