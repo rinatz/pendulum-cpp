@@ -130,6 +130,16 @@ dt.at(25, 30, 0);                                   // throws InvalidDateTime
 dt.at(25, 30, 0, pendulum::Overflow::kAllow);       // 2020-04-04T01:30:00+00:00
 ```
 
+`parse()` and `from_format()` accept it too.
+
+```cpp
+// 2027-01-02T01:30:00+09:00
+pendulum::parse("2027-01-01 25:30:00", "Asia/Tokyo", pendulum::Overflow::kAllow);
+
+// 2027-01-02T01:30:00+00:00
+pendulum::parse("2027-01-01 25:30:00", pendulum::Overflow::kAllow);
+```
+
 Adding or subtracting years and months is clamped to the end of the month instead.
 
 ```cpp
